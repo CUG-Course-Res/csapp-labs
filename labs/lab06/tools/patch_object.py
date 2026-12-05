@@ -94,7 +94,10 @@ def patch_phase2(
     code = bytearray(b"\x55\x89\xe5")
     code += b"\xe8\x00\x00\x00\x00\x58"
     code += b"\x05\x00\x00\x00\x00"
-    code += b"\x89\x45\x0c"
+    code += b"\x89\x45\xfc"
+    code += b"\x8b\x45\x00\x89\x45\xf0"
+    code += b"\x8b\x45\x04\x89\x45\xf4"
+    code += b"\x8d\x6d\xf0"
     jump_offset = start + len(code)
     code += b"\xe9" + struct.pack("<i", 0x7E - (jump_offset + 5))
     string_offset = start + len(code)
