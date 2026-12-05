@@ -87,7 +87,7 @@ def patch_phase2(
     text = bytearray(data[offset:offset + size])
     start = 0x91
     student_bytes = student_id.encode("ascii") + b"\0"
-    # Reuse the existing relocated call at .text+0x72, which invokes puts.
+    # Reuse the existing relocated call at .text+0x84, which invokes puts.
     # call/pop obtains the address of the embedded string without adding a
     # relocation entry or changing a section other than .text.
     code = bytearray(b"\x55\x89\xe5")
@@ -95,7 +95,7 @@ def patch_phase2(
     code += b"\x05\x00\x00\x00\x00"
     code += b"\x83\xec\x0c\x50"
     call_offset = start + len(code)
-    code += b"\xe8" + struct.pack("<i", 0x72 - (call_offset + 5))
+    code += b"\xe8" + struct.pack("<i", 0x84 - (call_offset + 5))
     code += b"\x83\xc4\x10\xc9\xc3"
     string_offset = start + len(code)
     code += student_bytes
