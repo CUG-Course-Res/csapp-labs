@@ -1,0 +1,13 @@
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.~lock.*
+~$*
+*.swp
+*.swo
+
+/labs/**/build/
+/labs/**/bin/
+/labs/**/obj/
+/labs/**/core
