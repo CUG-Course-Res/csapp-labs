@@ -11,3 +11,6 @@
 /labs/**/bin/
 /labs/**/obj/
 /labs/**/core
+
+/docs/report/
+/docs/reports/
