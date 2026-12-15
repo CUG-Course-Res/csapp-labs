@@ -9,7 +9,23 @@
 3. 分析循环阶段 `phase2` , 该部分为选做内容 .
 4. 实际分析时以本目录提供的程序和实验文档为准 , 不直接套用课程视频中的程序结论 .
 
-## 文件
+## 实现文件
 
-- [实验四.pdf](./实验四.pdf) : 本班实验范围和提交要求 .
-- [materials/](./materials/) : 二进制程序 , 源代码和实验说明 .
+- [./Makefile](./Makefile) : 生成阶段输入并执行静态检查 .
+- [./tools/solve_phases.py](./tools/solve_phases.py) : 根据给定二进制程序的分析结果生成 `phase0` 至 `phase3` 的输入 .
+- [./materials/](./materials/) : 原始二进制程序 , 源文件和实验说明 .
+
+## 运行
+
+```sh
+make
+make check
+cat build/phase0-3.txt
+```
+
+脚本输出的是当前 `materials/bomb` 对应的阶段输入 . 它用于保存可重复的分析结果和检查工具 , 不能替代使用 `objdump` 和 GDB 对程序的逆向过程 .
+
+## 阅读入口
+
+- [../../docs/lab04.md](../../docs/lab04.md) : 说明每个阶段的推导关系 .
+- [./实验四.pdf](./实验四.pdf) : 本班实验范围和原始要求 .
