@@ -21,4 +21,14 @@ cat build/smoke.hex
 cat build/fizz.hex
 ```
 
-当前 Makefile 验证的是输入长度和关键地址字节 . 最终关卡是否成功仍需在目标 Linux 环境中运行 `hex2raw` 和 `bufbomb` , 并用 GDB 检查栈布局 .
+当前 Makefile 验证的是输入长度和关键地址字节 . 真实关卡验证应在目标 Linux 环境中运行 `hex2raw` 和 `bufbomb` , 并用 GDB 检查栈布局 , 具体命令如下 .
+
+在远端验证时 , 应使用同一个用户号生成 cookie 并运行目标程序 :
+
+```sh
+userid=<your-user-id>
+cookie=$(./materials/makecookie "$userid")
+python3 tools/make_exploits.py --cookie "$cookie" --output-dir build
+./materials/hex2raw < build/smoke.hex | ./materials/bufbomb -u "$userid"
+./materials/hex2raw < build/fizz.hex | ./materials/bufbomb -u "$userid"
+```

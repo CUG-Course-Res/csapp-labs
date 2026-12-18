@@ -15,7 +15,7 @@
 ## 运行
 
 ```sh
-make STUDENT_ID=191220086
+make STUDENT_ID=<your-student-id>
 make inspect
 objdump -d -Mintel build/phase2.patch.o
 ```

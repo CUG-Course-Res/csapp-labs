@@ -30,7 +30,17 @@ cat build/fizz.hex
 python3 tools/make_exploits.py --cookie 0x420e0c1b --output-dir build
 ```
 
-生成的文件是交给 `hex2raw` 的输入 , 不是在当前 macOS 上直接运行 `bufbomb` 的证明 . 最终验证应在 32 位 Linux 环境中结合目标程序和 GDB 完成 .
+生成的文件是交给 `hex2raw` 的输入 , 不是在当前 macOS 上直接运行 `bufbomb` 的证明 . 真实验证应在 32 位 Linux 环境中结合目标程序和 GDB 完成 , 具体命令如下 .
+
+使用具体用户号完成真实验证时 , 应先生成该用户对应的 cookie , 再把同一个用户号传给 `bufbomb` :
+
+```sh
+userid=<your-user-id>
+cookie=$(./materials/makecookie "$userid")
+python3 tools/make_exploits.py --cookie "$cookie" --output-dir build
+./materials/hex2raw < build/smoke.hex | ./materials/bufbomb -u "$userid"
+./materials/hex2raw < build/fizz.hex | ./materials/bufbomb -u "$userid"
+```
 
 ## 阅读入口
 

@@ -2,24 +2,25 @@
 
 ## 已完成
 
-- lab01 : 三个 C 程序完成编译 . `swap` 和 `float_error` 完成运行检查 , `matrix` 使用小规模矩阵完成冒烟运行 .
-- lab02 : 两个 C 程序完成编译和运行检查 , 覆盖数据表示输出以及位运算边界样例 .
-- lab03 : `calls` , `bug` 和 `hack` 完成编译 . `calls` 和普通字符串输入完成运行检查 .
-- lab04 : `solve_phases.py` 完成 Python 语法检查 , Makefile 输出检查和阶段结果断言 .
-- lab05 : `make_exploits.py` 完成 Python 语法检查 , 输入长度检查和关键地址字节检查 .
-- lab06 : `patch_object.py` 完成 Python 语法检查 , `phase1` 和 `phase2` 输出生成 , 只修改目标节的字节差分检查以及 `objdump` 反汇编检查 .
+以下记录来自远端 `zelong_sun_231` . 该环境是 64 位 Ubuntu x86-64 , 但 `gcc -m32` 可以生成并运行 ELF32 程序 , 且 `gdb` , `objdump` 和 `readelf` 均可用 .
+
+- lab01 : 使用 `gcc -m32` 重建三个程序 . `swap` , `float_error` 和小规模 `matrix` 均运行成功 .
+- lab02 : 使用 `gcc -m32` 重建两个程序 . 数据表示输出和位运算边界样例均运行成功 .
+- lab03 : 使用 `gcc -m32` 重建三个程序 . GDB 确认 `buffer` 到返回地址的偏移为 28 字节 , 修正后的 `hack` 已实际跳转到 `hacker` .
+- lab04 : 生成 `phase0` 至 `phase3` 的输入 , 在提供的 32 位 `bomb` 上运行 . 四个阶段均输出对应的 defused 信息 .
+- lab05 : 根据用户号生成实际 cookie `0x6a64d17e` , 生成 `smoke` 和 `fizz` 输入 , 在提供的 32 位 `bufbomb` 上均输出 `VALID` 和 `NICE JOB!` .
+- lab06 : 使用学号生成 `phase1` 和 `phase2` ELF32 修改副本 , 与 `main.o` 使用 `gcc -m32 -no-pie` 链接并运行成功 , 均输出学号 .
 - Markdown : 使用 `/Users/zelong/Desktop/acm-oj-new/project-docs/formatting/md-format.pl` 检查仓库 Markdown .
 
-## 尚需目标环境复核
+## 未覆盖范围
 
-当前 Mac 是 ARM macOS . 以下内容不能仅凭本机编译或静态检查视为完成 :
+以下内容不属于当前仓库已经实现并验证的范围 :
 
-- lab03 的 32 位栈帧和返回地址覆盖 .
-- lab04 的原始 32 位 `bomb` 最终运行 .
-- lab05 的 `bufbomb` 关卡最终运行 .
-- lab06 生成目标文件与 `main.o` 的最终 32 位链接和运行 .
+- lab04 的 `phase4` 至 `phase6` .
+- lab05 的 `bang` , `rumble` 以及后续选做级别 .
+- lab06 的 `phase3` 至 `phase6` .
 
-建议在 `zelong_sun_231` 上使用 GCC 的 32 位兼容能力 , GDB , `objdump` 和 `readelf` 逐项复核 . 验证时应保留原始材料 , 把所有生成物放在 `build/` 中 , 不把构建产物加入 Git .
+这些阶段需要额外的二进制分析和 ELF 修改 , 不能因为当前阶段的 `make check` 通过就视为完成 .
 
 ## 学习时的判断标准
 

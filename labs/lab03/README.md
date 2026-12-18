@@ -26,6 +26,14 @@ make
 
 `bug` 使用了关闭栈保护和关闭 PIE 的编译选项 , 目的是保留课程中观察栈帧和返回地址的实验条件 . 实际的返回地址覆盖实验应在 32 位 Linux 环境中结合 GDB 完成 , 不应把 macOS 上的普通编译结果当作最终攻击结果 .
 
+`hack` 按当前 32 位栈布局使用 28 字节填充覆盖 `bug` 的返回地址 . 它必须从本目录运行 , 并且目标地址应通过 `nm -n build/bug` 或 GDB 重新确认 :
+
+```sh
+make CC=gcc CFLAGS="-m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic"
+hacker=$(nm -n build/bug | awk '$3 == "hacker" {print "0x" $1; exit}')
+./build/hack "$hacker"
+```
+
 ## 阅读入口
 
 - [../../docs/lab03.md](../../docs/lab03.md) : 从函数调用和栈帧进入代码 .

@@ -11,7 +11,7 @@
 5. [./lab04.md](./lab04.md) : 从汇编和数据流推导二进制阶段输入 .
 6. [./lab05.md](./lab05.md) : 从栈布局推导缓冲区溢出输入 .
 7. [./lab06.md](./lab06.md) : 读取 ELF32 节表并生成修改后的目标文件 .
-8. [./verification.md](./verification.md) : 查看已经执行的验证和仍需在 Linux 中复核的部分 .
+8. [./verification.md](./verification.md) : 查看已经执行的远端验证和明确的未覆盖范围 .
 
 每篇实验文档都指向对应的源码和 Makefile . 推荐先阅读文档中的输入 -> 处理 -> 输出链条 , 再打开代码逐行核对 .
 

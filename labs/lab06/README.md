@@ -19,7 +19,7 @@
 先传入自己的学号生成实验六的工作副本 :
 
 ```sh
-make STUDENT_ID=191220086
+make STUDENT_ID=<your-student-id>
 make inspect
 ```
 
