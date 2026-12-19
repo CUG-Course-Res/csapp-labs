@@ -6,13 +6,17 @@
 
 1. 分析字符串比较阶段 `phase0` .
 2. 分析浮点数表示阶段 `phase1` .
-3. 分析循环阶段 `phase2` , 该部分为选做内容 .
-4. 实际分析时以本目录提供的程序和实验文档为准 , 不直接套用课程视频中的程序结论 .
+3. 分析循环阶段 `phase2` .
+4. 分析跳转表阶段 `phase3` .
+5. 分析算术约束阶段 `phase4` .
+6. 分析链式计算阶段 `phase5` .
+7. 分析多参数阶段 `phase6` .
+8. 实际分析时以本目录提供的程序和实验文档为准 , 不直接套用课程视频中的程序结论 .
 
 ## 实现文件
 
 - [./Makefile](./Makefile) : 生成阶段输入并执行静态检查 .
-- [./tools/solve_phases.py](./tools/solve_phases.py) : 根据给定二进制程序的分析结果生成 `phase0` 至 `phase3` 的输入 .
+- [./tools/solve_phases.py](./tools/solve_phases.py) : 根据给定二进制程序的分析结果生成 `phase0` 至 `phase6` 的输入 .
 - [./materials/](./materials/) : 原始二进制程序 , 源文件和实验说明 .
 
 ## 运行
@@ -20,10 +24,11 @@
 ```sh
 make
 make check
-cat build/phase0-3.txt
+make check-bomb
+cat build/phase0-6.txt
 ```
 
-脚本输出的是当前 `materials/bomb` 对应的阶段输入 . 它用于保存可重复的分析结果和检查工具 , 不能替代使用 `objdump` 和 GDB 对程序的逆向过程 .
+`make check` 检查七行输入是否与当前二进制的推导结果一致 . `make check-bomb` 会把完整输入交给提供的 `bomb` 并确认所有阶段通过 . 脚本输出的是当前 `materials/bomb` 对应的阶段输入 , 不能替代使用 `objdump` 和 GDB 对程序的逆向过程 .
 
 ## 阅读入口
 

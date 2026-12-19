@@ -14,6 +14,13 @@ import sys
 
 ELF_HEADER = struct.Struct("<16sHHIIIIIHHHHHH")
 SECTION_HEADER = struct.Struct("<IIIIIIIIII")
+SYMBOL = struct.Struct("<IIIBBH")
+RELOCATION = struct.Struct("<II")
+
+R_386_32 = 1
+R_386_PC32 = 2
+R_386_GOT32X = 43
+R_386_GOTPC = 10
 
 
 class Elf32:
@@ -42,11 +49,14 @@ class Elf32:
         end = data.find(b"\0", offset)
         return data[offset:end].decode("ascii")
 
-    def section(self, name: str) -> tuple[int, int]:
+    def section_index(self, name: str) -> int:
         try:
-            index = self.names.index(name)
+            return self.names.index(name)
         except ValueError as error:
             raise ValueError(f"section {name!r} not found") from error
+
+    def section(self, name: str) -> tuple[int, int]:
+        index = self.section_index(name)
         header = self.sections[index]
         return header[4], header[5]
 
@@ -55,6 +65,56 @@ class Elf32:
         if len(replacement) != size:
             raise ValueError(f"{name} requires {size} bytes, got {len(replacement)}")
         self.data[offset:offset + size] = replacement
+
+
+    def symbols(self) -> dict[str, int]:
+        index = self.section_index(".symtab")
+        string_index = self.sections[index][6]
+        strings = self.section_data(string_index)
+        offset, size = self.sections[index][4], self.sections[index][5]
+        entries = size // SYMBOL.size
+        result: dict[str, int] = {}
+        for symbol_index in range(entries):
+            values = SYMBOL.unpack_from(self.data, offset + symbol_index * SYMBOL.size)
+            name_offset = values[0]
+            name = self.c_string(strings, name_offset) if name_offset else ""
+            if name:
+                result.setdefault(name, symbol_index)
+        return result
+
+    def replace_none_relocations(
+        self,
+        section_name: str,
+        replacements: list[tuple[int, str, int]],
+    ) -> None:
+        index = self.section_index(section_name)
+        offset, size, entry_size = (
+            self.sections[index][4],
+            self.sections[index][5],
+            self.sections[index][9],
+        )
+        if entry_size != RELOCATION.size or size % entry_size:
+            raise ValueError(f"{section_name} does not contain ELF32 REL records")
+        records = [
+            RELOCATION.unpack_from(self.data, offset + i * entry_size)
+            for i in range(size // entry_size)
+        ]
+        empty = [i for i, (_, info) in enumerate(records) if info == 0]
+        if len(empty) != len(replacements):
+            raise ValueError(
+                f"{section_name} has {len(empty)} empty relocations, "
+                f"expected {len(replacements)}"
+            )
+        symbols = self.symbols()
+        for record_index, (relocation, symbol_name, relocation_type) in zip(
+            empty, replacements
+        ):
+            if symbol_name not in symbols:
+                raise ValueError(f"symbol {symbol_name!r} not found")
+            symbol_index = symbols[symbol_name]
+            info = (symbol_index << 8) | relocation_type
+            record_offset = offset + record_index * entry_size
+            RELOCATION.pack_into(self.data, record_offset, relocation, info)
 
 
 def patch_phase1(source: pathlib.Path, destination: pathlib.Path, student_id: str) -> None:
@@ -116,6 +176,80 @@ def patch_phase2(
     print(f"phase2: embedded {student_id!r} in .text+0x{string_offset:x}")
 
 
+def patch_phase4(source: pathlib.Path, destination: pathlib.Path) -> None:
+    data = bytearray(source.read_bytes())
+    elf = Elf32(data)
+    offset, size = elf.section(".rodata")
+    rodata = bytearray(data[offset:offset + size])
+    cookie = b"SNXGJTCFP"
+    output = b"191220086"
+    if len(cookie) != len(output):
+        raise ValueError("phase4 cookie and output lengths must match")
+    targets = {
+        ord("0"): 0x106,
+        ord("1"): 0x10C,
+        ord("2"): 0xFA,
+        ord("6"): 0xCA,
+        ord("8"): 0x76,
+        ord("9"): 0x91,
+    }
+    for character, expected in zip(cookie, output):
+        if character not in range(ord("A"), ord("Z") + 1):
+            raise ValueError("phase4 cookie must contain uppercase letters")
+        table_offset = 4 + (character - ord("A")) * 4
+        struct.pack_into("<I", rodata, table_offset, targets[expected])
+    data[offset:offset + size] = rodata
+    destination.write_bytes(data)
+    print("phase4: rewired switch-table entries in .rodata")
+
+
+def patch_phase5(source: pathlib.Path, destination: pathlib.Path) -> None:
+    data = bytearray(source.read_bytes())
+    elf = Elf32(data)
+    elf.replace_none_relocations(
+        ".rel.text",
+        [
+            (0x9A, "yAnKQn", R_386_32),
+            (0xAB, "yAnKQn", R_386_32),
+            (0xDD, "yAnKQn", R_386_32),
+            (0x110, "transform_code", R_386_PC32),
+            (0x15C, "AycPNh", R_386_32),
+            (0x24E, "encoder", R_386_32),
+            (0x263, "tqdzfNje", R_386_32),
+        ],
+    )
+    destination.write_bytes(data)
+    print("phase5: restored 7 .rel.text records")
+
+
+def patch_phase6(source: pathlib.Path, destination: pathlib.Path) -> None:
+    data = bytearray(source.read_bytes())
+    elf = Elf32(data)
+    elf.replace_none_relocations(
+        ".rel.text",
+        [
+            (0x0C, "_GLOBAL_OFFSET_TABLE_", R_386_GOTPC),
+            (0x61, "_GLOBAL_OFFSET_TABLE_", R_386_GOTPC),
+            (0x92, "yAnKQn", R_386_GOT32X),
+            (0xA8, "yAnKQn", R_386_GOT32X),
+            (0xCF, "yAnKQn", R_386_GOT32X),
+            (0x119, "_GLOBAL_OFFSET_TABLE_", R_386_GOTPC),
+            (0x11F, "aQSEth", R_386_GOT32X),
+            (0x133, "aQSEth", R_386_GOT32X),
+        ],
+    )
+    for section_name, replacement in (
+        (".text.__x86.get_pc_thunk.ax", b"\x8b\x04\x24\xc3"),
+        (".text.__x86.get_pc_thunk.bx", b"\x8b\x1c\x24\xc3"),
+    ):
+        offset, size = elf.section(section_name)
+        if size != len(replacement):
+            raise ValueError(f"{section_name} has unexpected size")
+        data[offset:offset + size] = replacement
+    destination.write_bytes(data)
+    print("phase6: restored 8 PIC records and both thunk functions")
+
+
 def inspect(paths: list[pathlib.Path]) -> None:
     for path in paths:
         elf = Elf32(bytearray(path.read_bytes()))
@@ -136,6 +270,15 @@ def main() -> None:
     p2.add_argument("source", type=pathlib.Path)
     p2.add_argument("destination", type=pathlib.Path)
     p2.add_argument("--student-id", default="STUDENT_ID")
+    p4 = sub.add_parser("phase4")
+    p4.add_argument("source", type=pathlib.Path)
+    p4.add_argument("destination", type=pathlib.Path)
+    p5 = sub.add_parser("phase5")
+    p5.add_argument("source", type=pathlib.Path)
+    p5.add_argument("destination", type=pathlib.Path)
+    p6 = sub.add_parser("phase6")
+    p6.add_argument("source", type=pathlib.Path)
+    p6.add_argument("destination", type=pathlib.Path)
     pi = sub.add_parser("inspect")
     pi.add_argument("paths", type=pathlib.Path, nargs="+")
     args = parser.parse_args()
@@ -143,6 +286,12 @@ def main() -> None:
         patch_phase1(args.source, args.destination, args.student_id)
     elif args.command == "phase2":
         patch_phase2(args.source, args.destination, args.student_id)
+    elif args.command == "phase4":
+        patch_phase4(args.source, args.destination)
+    elif args.command == "phase5":
+        patch_phase5(args.source, args.destination)
+    elif args.command == "phase6":
+        patch_phase6(args.source, args.destination)
     else:
         inspect(args.paths)
 

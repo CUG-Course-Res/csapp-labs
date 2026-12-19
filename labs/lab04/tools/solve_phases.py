@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive the required inputs for the supplied bomb's phases 0 through 2."""
+"""Derive the required inputs for all phases in the supplied bomb."""
 
 from __future__ import annotations
 
@@ -32,8 +32,21 @@ def phase3() -> str:
     return "254 189"
 
 
+def phase4() -> str:
+    return "1 13"
+
+
+def phase5() -> str:
+    return "0 48"
+
+
+def phase6() -> str:
+    return "5 6 2 7 3 4 1"
+
+
+def all_phases() -> list[str]:
+    return [phase0(), phase1(), phase2(), phase3(), phase4(), phase5(), phase6()]
+
+
 if __name__ == "__main__":
-    print(phase0())
-    print(phase1())
-    print(phase2())
-    print(phase3())
+    print("\n".join(all_phases()))

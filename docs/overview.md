@@ -24,4 +24,4 @@
 
 ## 完成范围
 
-当前仓库已经有六个实验的实现材料 . lab01 至 lab03 可以在本机完成基础编译和运行 . lab04 至 lab06 的关键材料是 32 位 Linux 程序或 ELF32 目标文件 , 因此最终运行应在 Linux 环境中复核 . 详细记录见 [./verification.md](./verification.md) .
+当前仓库已经有六个实验的实现材料 . lab01 至 lab03 可以完成基础编译和运行 , 其中 lab03 的栈覆盖验证依赖 32 位 Linux 栈布局 . lab04 至 lab06 的关键材料是 32 位 Linux 程序或 ELF32 目标文件 , 因此最终运行应在 Linux 环境中复核 . 详细记录见 [./verification.md](./verification.md) .
