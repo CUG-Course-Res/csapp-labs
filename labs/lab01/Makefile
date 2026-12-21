@@ -1,24 +1,34 @@
-CC ?= cc
+.DEFAULT_GOAL := all
+
+CC ?= gcc
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
-LDFLAGS ?=
+LDLIBS ?= -lm
 
-BIN := build/swap build/float_error build/matrix
+PROGRAMS := \
+	build/t01-xor-swap \
+	build/t02-float-error \
+	build/t03-matrix-cache
 
-.PHONY: all clean
+.PHONY: all check clean
 
-all: $(BIN)
+all: $(PROGRAMS)
 
 build:
 	mkdir -p $@
 
-build/swap: src/swap.c | build
-	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
+build/t01-xor-swap: t01-xor-swap/main.c | build
+	$(CC) $(CFLAGS) $< -o $@ $(LDLIBS)
 
-build/float_error: src/float_error.c | build
-	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
+build/t02-float-error: t02-float-error/main.c | build
+	$(CC) $(CFLAGS) $< -o $@ $(LDLIBS)
 
-build/matrix: src/matrix.c | build
-	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
+build/t03-matrix-cache: t03-matrix-cache/main.c | build
+	$(CC) $(CFLAGS) $< -o $@ $(LDLIBS)
+
+check: all
+	./build/t01-xor-swap
+	./build/t02-float-error
+	./build/t03-matrix-cache 16
 
 clean:
 	rm -rf build

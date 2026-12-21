@@ -1,24 +1,55 @@
 # lab01 实现说明
 
-## 题目对应
+lab01 从 C 语言程序出发 , 分别观察异或交换 , 浮点累加误差和矩阵乘法的缓存访问 .
+每一题都对应 `labs/lab01/` 下的一个 `tNN-` 目录 .
 
-本实验要求观察异或交换 , 浮点累加误差以及矩阵乘法的循环顺序 . 实现文件分别是 [../labs/lab01/src/swap.c](../labs/lab01/src/swap.c) , [../labs/lab01/src/float_error.c](../labs/lab01/src/float_error.c) 和 [../labs/lab01/src/matrix.c](../labs/lab01/src/matrix.c) .
+## t01-xor-swap
 
-## 输入 -> 处理 -> 输出
-
-- 固定整数 `2021` 和 `191` -> `xor_swap` 依次执行三次异或 -> 输出交换前后的值 .
-- 一百万个浮点数 -> 普通累加和 Kahan 补偿累加 -> 输出精确值 , 两种结果和误差 .
-- 两个 `n*n` 浮点矩阵 -> 分别执行 `ijk` 和 `ikj` 循环 -> 输出耗时和一个结果样本 .
-
-`ikj` 把 `b` 的一行连续访问放在最内层 , 通常比 `ijk` 更接近 Cache 友好的访问方式 . 程序默认使用 `1024` , 阅读时可以传入更小的规模 .
-
-## 运行
+题目要求在不使用中间变量的情况下交换两个整数 .
+`t01-xor-swap/main.c` 使用三次异或完成交换 , 并在两个指针相同时提前返回 , 避免同一地址被异或成零 .
 
 ```sh
-make
-./build/swap
-./build/float_error
-./build/matrix 16
+cd labs/lab01
+make build/t01-xor-swap
+./build/t01-xor-swap
 ```
 
-先用小规模确认逻辑 , 再用默认规模观察性能 . 性能数字受处理器 , 编译选项和系统负载影响 , 不应当把一次运行时间当作固定答案 .
+输入是固定的 `2021` 和 `191` , 输出应显示交换前后的值 .
+可以使用 `objdump -d -Mintel build/t01-xor-swap` 对照 C 语句和机器指令 .
+
+## t02-float-error
+
+题目要求构造浮点累加误差 , 再给出一种减小误差的方法 .
+`t02-float-error/main.c` 比较直接累加和 Kahan 补偿累加 .
+直接累加会不断丢失低位 , Kahan 累加使用补偿变量保存被舍入的部分 .
+
+```sh
+make build/t02-float-error
+./build/t02-float-error
+```
+
+重点不是某一次运行的绝对时间 , 而是比较两种方法的误差大小 .
+程序返回值为 `0` 表示 Kahan 误差小于直接累加误差 .
+
+## t03-matrix-cache
+
+题目要求实现两个 `n*n` 浮点矩阵的乘法 , 比较 `ijk` 和 `ikj` 两种循环顺序 .
+`t03-matrix-cache/main.c` 使用一维数组保存矩阵 , 便于直接观察行优先存储下的访问顺序 .
+
+```sh
+make build/t03-matrix-cache
+./build/t03-matrix-cache 16
+./build/t03-matrix-cache
+```
+
+小规模参数用于快速确认逻辑 , 不代表题目的完整规模 .
+`ikj` 把连续访问放在内层 , 通常更接近缓存友好的访问方式 .
+两个版本的样本结果必须一致 , 时间差异则受编译选项和机器负载影响 .
+
+## 回归检查
+
+```sh
+make check
+```
+
+回归检查只负责确认三个程序能够构建并通过基本断言 , 不替代逐题阅读和性能分析 .

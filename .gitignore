@@ -11,6 +11,8 @@
 /labs/**/bin/
 /labs/**/obj/
 /labs/**/core
+__pycache__/
+*.py[cod]
 
 /docs/report/
 /docs/reports/

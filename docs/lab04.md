@@ -1,36 +1,95 @@
 # lab04 实现说明
 
-## 题目对应
+lab04 面对给定的 32 位 Linux `bomb` 程序 .
+每个阶段的输入生成器都只负责一个 phase , 入口分别位于 `labs/lab04/tNN-*/solve.py` .
 
-本实验面对给定的 32 位 Linux `bomb` 程序 , 要求通过反汇编和调试分析阶段输入 . 工具文件是 [../labs/lab04/tools/solve_phases.py](../labs/lab04/tools/solve_phases.py) , 原始材料位于 [../labs/lab04/materials/](../labs/lab04/materials/) .
+## t01-phase0-string
 
-## 阶段结果
-
-| 阶段 | 推导方法 | 输入 |
-| --- | --- | --- |
-| `phase0` | 从字符串比较指令和只读数据中恢复完整文本 | `A text line is a sequence of ASCII characters.` |
-| `phase1` | 把整数转换为双精度数 , 再读取低 32 位和高 32 位 | `1107296256 1101196553` |
-| `phase2` | 根据循环中的递推关系逐项计算 | `134 133 130 125 118 109 98 85 70` |
-| `phase3` | 根据跳转表和范围条件选取合法索引和值 | `254 189` |
-| `phase4` | 根据比较分支恢复两个整数约束 | `1 13` |
-| `phase5` | 根据输入范围和跳转关系恢复两个整数 | `0 48` |
-| `phase6` | 根据多个栈参数和校验分支恢复七个整数 | `5 6 2 7 3 4 1` |
-
-脚本把已经完成的分析结果固化为可重复检查的输出 . 它不能替代对 `bomb` 的 `objdump` , GDB 和控制流分析 ; 阅读时应同时查看原始二进制和实验 PDF .
-
-## 运行
+通过 `strcmp` 调用和 `.rodata` 内容确认完整字符串 .
 
 ```sh
-make
-make check
-make check-bomb
-cat build/phase0-6.txt
+cd labs/lab04
+make build/t01-phase0.txt
+cat build/t01-phase0.txt
+objdump -s -j .rodata materials/bomb
+objdump -d -Mintel materials/bomb
 ```
 
-`make check` 检查七行输入是否与当前二进制的推导结果一致 . `make check-bomb` 会把完整输入交给提供的 `bomb` 并确认所有阶段通过 . `materials/bomb` 是 32 位 Linux 程序 , 最终验证应在远端 Linux 环境中执行 .
+结果是 `A text line is a sequence of ASCII characters.` .
 
-## 阅读入口
+## t02-phase1-float
 
-- [../labs/lab04/](../labs/lab04/) : 本实验目录的运行入口 .
-- [../labs/lab04/tools/solve_phases.py](../labs/lab04/tools/solve_phases.py) : 阶段输入生成脚本 .
-- [../labs/lab04/实验四.pdf](../labs/lab04/实验四.pdf) : 本班实验范围和原始要求 .
+程序先把一个立即数转成双精度数 , 再比较该双精度数的低 32 位和高 32 位 .
+`solve.py` 使用同样的 IEEE 754 位级拆分过程 .
+
+```sh
+make build/t02-phase1.txt
+cat build/t02-phase1.txt
+objdump -d -Mintel materials/bomb
+```
+
+结果是 `1107296256 1101196553` .
+
+## t03-phase2-loop
+
+从循环初值和更新指令恢复递推 :
+下一项等于上一项减去 `2 * index - 1` .
+因此九个数为 `134 133 130 125 118 109 98 85 70` .
+
+```sh
+make build/t03-phase2.txt
+cat build/t03-phase2.txt
+```
+
+实验 PDF 把该阶段标为选做 .
+
+## t04-phase3-switch
+
+先确认输入范围检查 , 再读取跳转表对应的分支 .
+当前材料中使用 `254 189` 作为合法索引和值 .
+
+```sh
+make build/t04-phase3.txt
+cat build/t04-phase3.txt
+```
+
+## t05-phase4-arithmetic
+
+逐条记录算术指令 , 寄存器变化和条件跳转 , 把它们转换成整数约束 .
+当前材料的输入是 `1 13` .
+
+```sh
+make build/t05-phase4.txt
+cat build/t05-phase4.txt
+```
+
+## t06-phase5-chain
+
+跟踪第一个输入经过的链式计算 , 再确认第二个输入与累计结果的比较 .
+当前材料的输入是 `0 48` .
+
+```sh
+make build/t06-phase5.txt
+cat build/t06-phase5.txt
+```
+
+## t07-phase6-arguments
+
+先确定七个输入对应的栈位置 , 再检查范围 , 重复值和最终顺序 .
+当前材料的排列是 `5 6 2 7 3 4 1` .
+
+```sh
+make build/t07-phase6.txt
+cat build/t07-phase6.txt
+```
+
+## 汇总检查
+
+```sh
+make check
+make check-bomb
+```
+
+`make check` 分别检查七个阶段文件 .
+`make check-bomb` 再把汇总输入交给提供的 `bomb` .
+两者都不能替代 `objdump` , GDB 和控制流分析 .

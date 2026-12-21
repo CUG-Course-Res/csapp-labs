@@ -18,6 +18,6 @@
 ## 文档边界
 
 - 原始要求仍以 `labs/labNN/实验*.pdf` 为准 .
-- 代码实现位于 `labs/labNN/src/` , `labs/labNN/tools/` 或对应的 `Makefile` .
+- 代码实现位于各实验的 `tNN-` 目录 , 共享工具位于 `tools/` , 构建入口是对应的 `Makefile` .
 - 构建产物位于各实验的 `build/` , 由项目级 `.gitignore` 忽略 .
 - 本目录不提供实验报告正文 , 也不把静态验证结果写成完整实验结论 .

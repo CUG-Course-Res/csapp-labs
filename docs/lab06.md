@@ -2,7 +2,7 @@
 
 ## 题目对应
 
-本实验要求修改可重定位目标文件中的静态数据 , 指令和重定位记录 , 再使用链接器观察 ELF 结构和结果 . 实现文件是 [../labs/lab06/tools/patch_object.py](../labs/lab06/tools/patch_object.py) 和 [../labs/lab06/tools/phase3_patch.c](../labs/lab06/tools/phase3_patch.c) , 原始输入位于 [../labs/lab06/materials/](../labs/lab06/materials/) .
+本实验要求修改可重定位目标文件中的静态数据 , 指令和重定位记录 , 再使用链接器观察 ELF 结构和结果 . 每个阶段的入口位于 `../labs/lab06/` 对应的 `tNN-` 目录 , 原始输入位于 `../labs/lab06/materials/` .
 
 ## 阶段实现
 
@@ -12,20 +12,20 @@
 | `phase2` | 只替换 `.text` 中的入口逻辑和嵌入字符串 | `20241003223` |
 | `phase3` | 保留 `phase3.o` 不变 , 通过补丁对象提供映射数组符号 | `191220086` |
 | `phase4` | 只改写 `.rodata` 中与 cookie 字符对应的 switch 表项 | `191220086` |
-| `phase5` | 恢复 `.rel.text` 中 7 条被清零的 `REL` 记录 | `UuUHH[[!?` |
+| `phase5` | 恢复 `.rel.text` 中 7 条被清零的 REL 记录 | `UuUHH[[!?` |
 | `phase6` | 恢复 8 条 PIC 记录并补回两个 thunk 函数 | `a*aTTgg-K` |
 
 `phase1` 和 `phase2` 使用学号参数 . `phase3` 至 `phase6` 使用随附目标文件中的固定数据 , 因此其输出由材料版本决定 .
 
 ## 关键实现
 
-- `patch_object.py` 解析 ELF32 头 , 节头表 , 符号表和 `SHT_REL` 重定位节 .
-- `phase1` 只写 `.data` 的指定字符串区域 , 不改动其他节 .
-- `phase2` 在 `.text` 的预留区域中写入新的函数体和学号字符串 .
-- `phase3_patch.c` 定义 `NQqPQyqUth` 数组 , 让链接器按照符号解析规则解析 `phase3.o` 的引用 .
-- `phase4` 根据 cookie `SNXGJTCFP` 和目标输出 `191220086` 改写 `.rodata` 跳转表 , 不改 `.text` 和重定位节 .
-- `phase5` 按重定位位置恢复 7 条 `R_386_32` 或 `R_386_PC32` 记录 .
-- `phase6` 按 PIC 指令形式恢复 `R_386_GOTPC` 和 `R_386_GOT32X` 记录 , 并把两个四字节 thunk 从 NOP 序列恢复为 `mov eax,[esp]; ret` 和 `mov ebx,[esp]; ret` .
+- `tools/elf32.py` 解析 ELF32 头 , 节头表 , 符号表和 `SHT_REL` 重定位节 .
+- `t01-data/patch.py` 只写 `.data` 的指定字符串区域 , 不改动其他节 .
+- `t02-text/patch.py` 在 `.text` 的预留区域中写入新的函数体和学号字符串 .
+- `t03-symbol/main.c` 定义 `NQqPQyqUth` 数组 , 让链接器按照符号解析规则解析 `phase3.o` 的引用 .
+- `t04-switch/patch.py` 根据 cookie `SNXGJTCFP` 和目标输出 `191220086` 改写 `.rodata` 跳转表 .
+- `t05-relocation/patch.py` 按重定位位置恢复 7 条 `R_386_32` 或 `R_386_PC32` 记录 .
+- `t06-pic/patch.py` 按 PIC 指令形式恢复 `R_386_GOTPC` 和 `R_386_GOT32X` 记录 , 并把两个四字节 thunk 从 NOP 序列恢复为 `mov eax,[esp]; ret` 和 `mov ebx,[esp]; ret` .
 
 所有输出文件都写入 `build/` . `materials/*.o` 不会被原地修改 , 并且必须保留在版本控制中 .
 
@@ -35,7 +35,7 @@
 make STUDENT_ID=20241003223
 make inspect
 make check
-objdump -dr -Mintel build/phase6.patch.o
+objdump -dr -Mintel build/t06-pic.o
 ```
 
 ## 材料版本冲突
