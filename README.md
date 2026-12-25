@@ -15,10 +15,42 @@
 
 在指定 SSH 环境的仓库根目录执行实验命令。主机为 Ubuntu x86-64，目标为小端 IA-32 Linux ELF。需要 GNU Make、GCC multilib、32 位 libc 开发包和运行库、Python 3（验证版本 3.12）、binutils 和 GDB。macOS 只用于阅读、编辑与报告整理。涉及越界的示例仅限课程隔离环境。
 
+### 第一次演示：从登录到看到结果
+
+在已配置 SSH 别名的 Mac 终端登录。看到远端提示符后再执行下面的 Linux 命令。
+
 ```sh
-make -C labs/lab01 clean
-make -C labs/lab01 check
+ssh zelong_sun_231
 ```
+
+```sh
+cd /home/zelong_sun/spercent521/_csapp
+pwd
+git log -1 --oneline
+uname -m
+gcc --version
+make --version
+python3 --version
+command -v gdb objdump readelf
+make -C labs/lab01 build/t01-xor-swap
+readelf -h labs/lab01/build/t01-xor-swap
+./labs/lab01/build/t01-xor-swap
+```
+
+主机显示 `x86_64`，文件头应显示 `ELF32`、`Intel 80386`。前者描述运行机器，后者描述 GCC 用 `-m32` 生成的程序。最后看到 a 从 2021 变成 191、b 从 191 变成 2021，就完成了第一次演示。`make -C` 只改变 make 的工作目录，终端仍在仓库根目录。
+
+### 换题与换实验
+
+进入上表对应的实验页，从“环境”开始。每节的单题命令都在实验目录运行；同一实验换题无需再次 cd。跨实验时先执行 `cd "$(git rev-parse --show-toplevel)"` 返回仓库根目录。单题构建和整组构建二选一；从零演示时确认 build 中没有个人文件，再执行该页的 clean 步骤。
+
+现场先说题目限制，再展示源码里的关键语句，运行后用一个具体数字解释结果。时间有限时优先讲本班 PDF：实验一至三按题顺序；实验四先讲 phase0、phase1，phase2 选做；实验五先讲 smoke、fizz 的判据；实验六先讲 phase1、phase2。其余阶段作为扩展。
+
+| 现场现象 | 先检查什么 |
+| --- | --- |
+| make 找不到规则 | 用 `pwd` 确认在相应的 labNN 目录，而非 tNN 子目录 |
+| 链接时报缺少 Scrt1.o 或 -lgcc | 检查远端是否安装 gcc-multilib 和 libc6-dev-i386 |
+| 文件存在却无法执行 | 用 `file` 查看目标架构，用 `readelf -l` 看请求的解释器，确认系统有 32 位运行库 |
+| make 显示目标已是最新 | 这是复用已有构建，继续执行单题运行命令；修改编译选项后需重新构建 |
 
 `check` 自动构建前置目标。单题与整组使用同一 Makefile；切换编译器或编译选项后先清理对应实验。完整流程见[验证记录](docs/verification.md)。实验六最后两题按附件实际输出核验，不能据此宣称匹配 PDF。
 
