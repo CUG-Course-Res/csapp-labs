@@ -35,6 +35,7 @@ make
 ```sh
 make build/t01-integer-output
 ./build/t01-integer-output
+objdump -d -Mintel --disassemble=main ./build/t01-integer-output
 ```
 
 重点观察 `signed` 和 `unsigned` 两行 . 位模式相同 , 输出值取决于变量类型和 `printf` 使用的格式说明符 .
@@ -65,9 +66,10 @@ unsigned: au=100 bu=2147483648 cu=4294967196
 ```sh
 make build/t02-float-conversion
 ./build/t02-float-conversion
+objdump -d -Mintel --disassemble=main ./build/t02-float-conversion
 ```
 
-重点比较 `i1` 和 `i2` , 以及 `f1` 和 `f2` 的十六进制浮点表示和 `bits` 行 . `f1` 来源于较大的整数常量 , `f2` 来源于整数转换后的结果 , 两者不应被当作同一个浮点值 .
+优化可能把常量转换提前到编译期，不一定能找到运行时转换指令。重点比较 `i1` 和 `i2` , 以及 `f1` 和 `f2` 的十六进制浮点表示和 `bits` 行 . `f1` 来源于较大的整数常量 , `f2` 来源于整数转换后的结果 , 两者不应被当作同一个浮点值 .
 
 ### 完成标准
 

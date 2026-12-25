@@ -46,7 +46,7 @@ macOS 只用于阅读脚本 , 但不能替代 32 位 Linux 上的真实运行 .
 ### 独立构建和运行
 
 ```sh
-make build/t01-smoke.hex
+make build/t01-smoke.hex USER_ID="$userid"
 ./materials/hex2raw < build/t01-smoke.hex | ./materials/bufbomb -u "$userid"
 ```
 
@@ -71,7 +71,7 @@ payload 依次放置填充 , `fizz` 地址 , 占位栈槽和 cookie 参数 .
 ### 独立构建和运行
 
 ```sh
-make build/t02-fizz.hex
+make build/t02-fizz.hex USER_ID="$userid"
 ./materials/hex2raw < build/t02-fizz.hex | ./materials/bufbomb -u "$userid"
 ```
 
@@ -94,7 +94,7 @@ payload 中的短指令序列把 cookie 写入题目给定的全局变量 , 再�
 ### 独立构建和运行
 
 ```sh
-make build/t03-bang.hex
+make build/t03-bang.hex USER_ID="$userid"
 ./materials/hex2raw < build/t03-bang.hex | ./materials/bufbomb -u "$userid"
 ```
 
@@ -117,7 +117,7 @@ payload 把 ASCII 字符串放在自己的字节序列中 , 再把这个字符�
 ### 独立构建和运行
 
 ```sh
-make build/t04-rumble.hex
+make build/t04-rumble.hex USER_ID="$userid"
 ./materials/hex2raw < build/t04-rumble.hex | ./materials/bufbomb -u "$userid"
 ```
 
@@ -140,7 +140,7 @@ payload 在覆盖返回地址之前保留保存的 EBP 位置 , 再写入调用�
 ### 独立构建和运行
 
 ```sh
-make build/t05-boom.hex
+make build/t05-boom.hex USER_ID="$userid"
 ./materials/hex2raw < build/t05-boom.hex | ./materials/bufbomb -u "$userid"
 ```
 
@@ -165,7 +165,7 @@ Nitro 模式会改变栈的位置 , 因此 payload 使用 NOP sled 提高落入�
 五个 payload 必须连续送入同一个 `bufbomb -n` 进程 :
 
 ```sh
-make build/t06-kaboom.hex
+make build/t06-kaboom.hex USER_ID="$userid"
 for run in 1 2 3 4 5; do
     for payload in 1 2 3 4 5; do
         ./materials/hex2raw < build/t06-kaboom.hex
@@ -185,7 +185,7 @@ done
 完成逐关阅读后 , 先检查每个 payload :
 
 ```sh
-make check
+make check USER_ID="$userid"
 ```
 
 如果 cookie 和目标程序材料匹配 , 再进行完整验证 :

@@ -1,86 +1,43 @@
-# 验证记录
+# SSH 验证记录
 
-## 环境
+## 本轮复核
 
-验证在 `zelong_sun_231` 对应的远端 Linux 环境中完成 .
-该机器是 64 位 Ubuntu x86-64 , 但已安装 GCC multilib 和 32 位运行库 , 可以生成和运行 ELF32 程序 .
+构建版本 `369cd812a788ca39b1a5ef7b622ddff5936edac1`，主机 `zelong_sun_231`，Ubuntu x86-64，GCC 13.3.0 multilib、Python 3.12.3。在独立 Git 工作树中验证，没有复制旧 build 目录。后续文档整理不改变本次构建输入。
 
-关键工具包括 :
+| 实验 | 实际检查 | 观察结果 |
+| --- | --- | --- |
+| 01 | check 和默认 1024 阶乘法 | 交换后为 191、2021；普通与 Kahan 绝对误差分别为 0.046325637、0.000000046。完整规模两个中心样本均为 291.819275，未比较整个矩阵 |
+| 02 | check，人工核对打印值 | 地址相差 4 字节，按位与为 4，五个比较结果依次为 1、0、1、0、1。转换输出只代表本次构建，见[语言限制](lab02.md) |
+| 03 | 编译三个程序，仅运行 calls 和 bug 的普通输入 | 按值调用后为 15、22，按地址调用后为 22、15；普通输入回显 hello。未重跑控制流覆盖 |
+| 04 | check、check-bomb | 七行文本逐项匹配，原程序接受汇总输入 |
+| 05 | 核对目录与文档 | 未重新生成或执行关卡输入，见下方历史记录 |
+| 06 | inspect、check；切换学号后再恢复默认 | 三轮检查通过；后四阶段使用附件固定数据，见[版本差异](lab06.md) |
 
-- `gcc -m32`
-- `gdb`
-- `objdump`
-- `readelf`
-- 实验材料提供的 `bomb` , `bufbomb` , `hex2raw` 和 `makecookie`
+另从实验 README 提取 lab01、02、03、04、06 的 24 个独立构建目标，逐个清理后重建。17 个可执行文件经 readelf 确认为 ELF32，7 个文本目标分别通过对应的 check-tNN。单题构建成功不代表执行了每个程序。
 
-## lab01
-
-```sh
-cd labs/lab01
-make clean
-make CC=gcc CFLAGS="-m32 -O2 -std=c11 -Wall -Wextra -Wpedantic"
-make check
-./build/t03-matrix-cache 16
-```
-
-逐题产物是 :
-
-- `build/t01-xor-swap`
-- `build/t02-float-error`
-- `build/t03-matrix-cache`
-
-## lab02
+## 从仓库根目录复核
 
 ```sh
-cd labs/lab02
-make clean
-make CC=gcc CFLAGS="-m32 -O2 -std=c11 -Wall -Wextra -Wpedantic"
-make check
+set -e
+for lab in lab01 lab02 lab03 lab04 lab06; do
+    make -C "labs/$lab" clean
+    make -C "labs/$lab" all
+done
+make -C labs/lab01 check
+./labs/lab01/build/t03-matrix-cache
+make -C labs/lab02 check
+(cd labs/lab03 && ./build/t01-calls && ./build/t02-stack-and-control-flow/bug hello)
+make -C labs/lab04 check check-bomb
+make -C labs/lab06 inspect check
+make -C labs/lab06 check STUDENT_ID=123456789
+make -C labs/lab06 check
 ```
 
-逐题产物是 :
+## 既有验证记录
 
-- `build/t01-integer-output`
-- `build/t02-float-conversion`
-- `build/t03-mov-lea`
-- `build/t04-bit-and`
-- `build/t05-less-or-equal`
+以下为仓库此前记录，不计入本轮。lab01、02 使用 GCC 的 -m32 -O2，lab03 使用 -m32 -O0 -g。此前 GDB 确认 lab03 返回地址偏移为 28 字节，受控示例进入 hacker。lab04 七阶段通过。lab06 六阶段链接运行，最后两阶段不匹配 PDF 的十字符目标。
 
-## lab03
-
-```sh
-cd labs/lab03
-make clean
-make CC=gcc CFLAGS="-m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic"
-make check
-```
-
-`make check` 会分别运行 `t01-calls` , 普通 `bug` 输入和受控 `hack` .
-返回地址偏移由当前实验构建中的栈布局确认 , 不能把其他环境的地址直接迁移过来 .
-
-## lab04
-
-```sh
-cd labs/lab04
-make clean
-make
-make check
-make check-bomb
-```
-
-七个阶段分别生成 :
-
-- `build/t01-phase0.txt`
-- `build/t02-phase1.txt`
-- `build/t03-phase2.txt`
-- `build/t04-phase3.txt`
-- `build/t05-phase4.txt`
-- `build/t06-phase5.txt`
-- `build/t07-phase6.txt`
-
-`build/phase0-6.txt` 只是把七个独立结果按顺序汇总 , 供 `bomb` 一次读取 .
-
-## lab05
+### lab05
 
 ```sh
 cd labs/lab05
@@ -91,31 +48,4 @@ make check
 make USER_ID="$userid" check-bufbomb
 ```
 
-六个 payload 分别生成 :
-
-- `build/t01-smoke.hex`
-- `build/t02-fizz.hex`
-- `build/t03-bang.hex`
-- `build/t04-rumble.hex`
-- `build/t05-boom.hex`
-- `build/t06-kaboom.hex`
-
-普通关卡逐个通过同一个用户号验证 , Nitro 关卡在每个 `bufbomb -n` 进程中连续输入五个 payload.
-
-## lab06
-
-```sh
-cd labs/lab06
-make clean
-make STUDENT_ID=20241003223
-make inspect
-make check STUDENT_ID=20241003223
-```
-
-六个阶段均完成链接和运行 .
-`phase5` 和 `phase6` 的输出受随附材料中的 9 字符字符串限制 , 与 PDF 写出的 10 字符目标存在版本差异 , 详见 `docs/lab06.md` .
-
-## 判定边界
-
-`make check` 只表示仓库中的可重复检查通过 .
-读者仍应理解每个阶段的输入为什么成立 , 哪些地址和重定位类型依赖当前材料 , 以及哪些结论不能直接迁移到另一份目标二进制 .
+历史记录中普通关卡和 Nitro 均通过。Nitro 每个进程连续接收五次输入。Makefile 的循环未逐次强制失败退出，不能仅凭循环最终退出码推断每轮均成功。各题产物与入口见[实验五](../labs/lab05/README.md)。

@@ -18,6 +18,14 @@ make clean
 make
 ```
 
+环境验收：以下命令应显示 GCC 版本、ELF32 和 Intel 80386，并能在 GDB 中停到 main。只做单题时可跳过这组检查。
+
+```sh
+gcc --version
+readelf -h build/t01-xor-swap
+gdb -batch -ex 'break main' -ex run build/t01-xor-swap
+```
+
 ## t01-xor-swap
 
 源码：[t01-xor-swap/main.c](t01-xor-swap/main.c)
