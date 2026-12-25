@@ -7,8 +7,8 @@
  */
 static int is_less_or_equal(int x, int y)
 {
-    unsigned x_bits = (unsigned)x;
-    unsigned y_bits = (unsigned)y;
+    unsigned x_bits = x;
+    unsigned y_bits = y;
     unsigned sign_x = x_bits >> 31;
     unsigned sign_y = y_bits >> 31;
     unsigned different_signs = sign_x ^ sign_y;

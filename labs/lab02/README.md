@@ -40,12 +40,12 @@
 
 ## 题解概览
 
-1. 把 `0xffffff9c` 分别解释为 `4294967196` 和 `-100`。 [源码](t01-integer-output/) · [推导](details/t01-integer-output.md)
+1. 把 `0xffffff9c` 分别解释为 `4294967196` 和 `-100`。 [源码与反汇编](t01-integer-output/) · [推导](details/t01-integer-output.md)
 
-2. 观察 `INT32_MAX` 转为 `float` 时为什么会舍入到 $2^{31}$。 [源码](t02-float-conversion/) · [推导](details/t02-float-conversion.md)
+2. 观察 `INT32_MAX` 转为 `float` 时为什么会舍入到 $2^{31}$。 [源码与反汇编](t02-float-conversion/) · [推导](details/t02-float-conversion.md)
 
-3. 用 `lea` 计算数组元素的地址，用 `mov` 读取内容。 [源码](t03-mov-lea/) · [推导](details/t03-mov-lea.md)
+3. 用 `lea` 计算数组元素的地址，用 `mov` 读取内容。 [源码与反汇编](t03-mov-lea/) · [推导](details/t03-mov-lea.md)
 
-4. 只用 `~` 和 `|` 实现按位与，`bitAnd(6, 5)` 得到 `4`。 [源码](t04-bit-and/) · [推导](details/t04-bit-and.md)
+4. 只用 `~` 和 `|` 实现按位与，`bitAnd(6, 5)` 得到 `4`。 [源码与反汇编](t04-bit-and/) · [推导](details/t04-bit-and.md)
 
-5. 先比较符号，再用差值的符号判断 `x <= y`。 [源码](t05-less-or-equal/) · [推导](details/t05-less-or-equal.md)
+5. 先比较符号，再用差值的符号判断 `x <= y`。 [源码与反汇编](t05-less-or-equal/) · [推导](details/t05-less-or-equal.md)

@@ -1,0 +1,63 @@
+# 2.4 只用取反和按位或实现按位与
+
+## 1. 从一位推到整个整数
+
+[原题 2.4](../实验二.pdf) 的 `bitAnd` 对应 [main.c](main.c) 的 `bit_and`。一位结果要为 1，两个输入就都不能为 0。先取反，让原来的 0 变成 1；再用或检查是否至少有一位原来为 0；最后把判断反过来：
+
+```c
+return ~(~x | ~y);
+```
+
+这是德摩根律。计算表达式只用 `~` 和 `|`。`main` 里的 `==` 是验证结果，不参与实现。6 的低四位是 `0110`，5 是 `0101`，共同的 1 只有权值为 4 的那一位。
+
+## 2. 先看默认程序为什么没有三次取反
+
+在 [Lab 2](../README.md) 目录执行（服务器 GCC 13.3.0，32 位，默认 `-O2`）：
+
+```sh
+make -B build/t04-bit-and
+./build/t04-bit-and
+objdump -Mintel --no-show-raw-insn --disassemble=main build/t04-bit-and
+```
+
+```asm
+107d: push 0x4
+107f: lea  eax,[ebx-0x1fd0]
+1085: push eax
+1086: push 0x2
+1088: call 1040 <__printf_chk@plt>
+```
+
+`int result = bit_and(6, 5);` 的两个输入都是常量。编译器在编译时就算出了 4，这叫常量折叠。第一个 `push` 是传给打印函数的结果，随后是格式串和检查标志。这里不能从打印的 4 看出原式用了哪些运算符。
+
+## 3. 单独观察接收参数的函数
+
+```sh
+gcc -m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic t04-bit-and/main.c -o build/t04-bit-and-O0
+objdump -Mintel --no-show-raw-insn --disassemble=bit_and build/t04-bit-and-O0
+```
+
+```asm
+11aa: mov eax,DWORD PTR [ebp+0x8]
+11ad: and eax,DWORD PTR [ebp+0xc]
+11b0: pop ebp
+11b1: ret
+```
+
+`[ebp+0x8]` 和 `[ebp+0xc]` 是本函数的两个 32 位参数位置。`mov` 让 `eax` 得到 x，`and` 使其变为 x 与 y 的按位与。返回时调用者从 `eax` 取结果。即使 `-O0`，编译器仍能把等价表达式直接翻成 `and`。限制检查的是 C 源式，不是处理器指令名。
+
+## 4. 核对结果和边界
+
+默认程序实际打印 `bitAnd(6, 5) = 4`。为了不改变题目输出，另外在观察版用 GDB 直接调用函数：
+
+```sh
+gdb -q -batch -ex start -ex 'p bit_and(0,-1)' -ex 'p bit_and(-1,-2147483647-1)' -ex 'p bit_and(2147483647,-2147483647-1)' build/t04-bit-and-O0
+```
+
+```text
+$1 = 0
+$2 = -2147483648
+$3 = 0
+```
+
+第一组中 0 清掉全部位。第二组中 -1 全为 1，保留最小整数的唯一最高位。第三组中最大正整数只有低 31 位为 1，与最小整数没有共同的 1，所以结果为 0。
