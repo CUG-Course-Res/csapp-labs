@@ -1,8 +1,8 @@
-# Phase 2　只改代码节，字符串地址从哪里来？
+# Phase 2（2.2 必做）　只改代码节，字符串地址从哪里来？
 
 [课程原题](../实验六.pdf) · [附件要求](../materials/题目_链接与ELF.pdf) · [patch.py](patch.py)
 
-在服务器的 [Lab 06](../README.md) 目录构建并运行本题（IA-32，GCC 13.3）。本次六题一起指定构建，下面列出本题对应的独立命令。
+在服务器的 [Lab 06](../README.md) 目录构建并运行本题（IA-32，GCC 13.3）。老师的第 2.2 题要求只修改 `materials/phase2.o` 的 `.text` 节，与原始 `materials/main.o` 链接后只输出学号。[Makefile](../Makefile) 调用本题的 `patch.py` 读取原件，将修改写到 `build/t02-text.o`，再把这个副本和 `materials/main.o` 链接成 `build/t02-text`。
 
 ```sh
 make -B build/t02-text
@@ -12,6 +12,23 @@ make -B build/t02-text
 ```text
 20241003223
 ```
+
+输出只有默认学号一行。如何确认其余节未被改动？比较链接前的两个目标文件，避免把链接器生成的内容算进修改范围。
+
+```sh
+readelf -SW materials/phase2.o
+wc -c materials/phase2.o build/t02-text.o
+cmp -l materials/phase2.o build/t02-text.o | sed -n '1p;$p'
+```
+
+两个文件都是 1508 字节。节表中 `.text` 的文件偏移为 `0x34`，大小为 `0xd7`。下面是 `cmp` 的首末两条差异记录。
+
+```text
+ 201 220 350
+ 249 220   0
+```
+
+第一列从 1 开始计数，后两列是原件和副本的八进制字节值。换成从 0 开始的文件偏移，差异全部位于 200 至 248，落在 `.text` 的 52 至 266 范围内。
 
 原题限定只能改代码节。既然仍然能打印字符串，就要找到输出调用读取参数的位置，再追踪这个位置由谁写入。下面按节内地址摘录修改后副本的指令。
 

@@ -1,8 +1,8 @@
-# Phase 1　为什么只改数据就能改变输出？
+# Phase 1（2.1 必做）　为什么只改数据就能改变输出？
 
 [课程原题](../实验六.pdf) · [附件要求](../materials/题目_链接与ELF.pdf) · [patch.py](patch.py)
 
-在服务器的 [Lab 06](../README.md) 目录构建并运行本题（IA-32，GCC 13.3）。本次六题一起指定构建，下面列出本题对应的独立命令。
+在服务器的 [Lab 06](../README.md) 目录构建并运行本题（IA-32，GCC 13.3）。老师的第 2.1 题要求只修改 `materials/phase1.o` 的 `.data` 节，与原始 `materials/main.o` 链接后只输出学号。[Makefile](../Makefile) 调用本题的 `patch.py` 读取原件，将修改写到 `build/t01-data.o`，再把这个副本和 `materials/main.o` 链接成 `build/t01-data`。
 
 ```sh
 make -B build/t01-data
@@ -12,6 +12,23 @@ make -B build/t01-data
 ```text
 20241003223
 ```
+
+输出只有默认学号一行。如何确认其余节未被改动？比较链接前的两个目标文件，避免把链接器生成的内容算进修改范围。
+
+```sh
+readelf -SW materials/phase1.o
+wc -c materials/phase1.o build/t01-data.o
+cmp -l materials/phase1.o build/t01-data.o | sed -n '1p;$p'
+```
+
+两个文件都是 1552 字节。节表中 `.data` 的文件偏移为 `0x60`，大小为 `0x164`。下面是 `cmp` 的首末两条差异记录。
+
+```text
+ 251 144  62
+ 350 105   0
+```
+
+第一列从 1 开始计数，后两列是原件和副本的八进制字节值。换成从 0 开始的文件偏移，差异全部位于 250 至 349，落在 `.data` 的 96 至 451 范围内。
 
 学号是从哪里传给输出函数的？先看原模块。`-r` 把重定位记录放在对应指令下方，能看出链接器还要补什么。
 
