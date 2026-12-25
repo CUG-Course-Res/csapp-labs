@@ -1,80 +1,15 @@
-# lab02 实现说明
+# 区分数值、位模式和地址
 
-lab02 把 C 语言中的数值和运算放回机器表示中观察 .
-每一题都对应 `labs/lab02/` 下的一个 `tNN-` 目录 .
+## 整数与浮点数
 
-## t01-integer-output
+同一个 32 位补码若最高位为 1，其有符号值等于无符号值减 2^32。因此 0xffffff9c 对应 4294967196 和 -100。格式宏匹配传入的类型，不能用不匹配的 printf 格式做类型转换。
 
-题目要求解释有符号整数和无符号整数对同一组位模式的不同输出 .
-`t01-integer-output/main.c` 使用固定宽度整数类型和对应的格式说明符打印结果 .
+IEEE 754 单精度保存 1 位符号、8 位阶码和 23 位小数，规格化数还有隐含的首位 1。按最近值舍入，2147483647 转为 float 得到 2^31，已超出 int32_t 正上限。另一路的 0x987654321 是整数常量，先做数值转换，绝不是直接当作 32 位浮点编码。两路再转 int32_t 都有未定义行为，不能从某次 i2 或 f2 推导通用规则。memcpy 只读取表示，不改变这一点。
 
-```sh
-cd labs/lab02
-make build/t01-integer-output
-./build/t01-integer-output
-```
+## 地址与受限运算
 
-重点观察 `0x80000000` 和 `0xffffff9c` 在两种类型下的解释 .
+第三题把数组基址交给内联汇编，不依赖题面示例的固定栈偏移。lea 计算基址加下标乘 4；带内存源操作数的 mov 才取出该地址的值。源程序采用 AT&T 顺序，Intel 反汇编通常把目标写在前面。
 
-## t02-float-conversion
+第四题用德摩根律：某位只有在两个输入都为 1 时才不被任一反码选中。第五题无条件计算无符号模差，避免有符号减法溢出。异号时只选 x 的符号，同号时才采用差值符号；差为零也满足小于等于。输出样例与运算符合规性是两项独立检查。
 
-题目要求观察整数与浮点数互相转换时的数值变化 .
-`t02-float-conversion/main.c` 用 `memcpy` 读取对象表示 , 避免把类型转换和位模式读取混为一谈 .
-
-```sh
-make build/t02-float-conversion
-./build/t02-float-conversion
-```
-
-阅读输出时应分别区分数值转换结果和对象表示的十六进制位模式 .
-
-## t03-mov-lea
-
-题目要求结合 `mov` 和 `lea` 观察数组元素地址与数据读取 .
-该程序按 32 位 x86 选项构建 , 便于与课程材料中的指令形式对照 .
-
-```sh
-make build/t03-mov-lea
-./build/t03-mov-lea
-objdump -d -Mintel build/t03-mov-lea
-```
-
-`mov` 负责读取或写入数据 , `lea` 负责计算地址 , 二者在反汇编中承担不同角色 .
-
-## t04-bit-and
-
-题目要求只使用允许的位运算实现 `bitAnd` .
-`t04-bit-and/main.c` 使用德摩根律 `x & y = ~(~x | ~y)` .
-
-```sh
-make build/t04-bit-and
-./build/t04-bit-and
-```
-
-完成标准是函数体遵守题目允许的运算符限制 , 并正确返回测试结果 .
-
-## t05-less-or-equal
-
-题目要求只使用规定的位运算和加法实现 `isLessOrEqual` .
-`t05-less-or-equal/main.c` 先区分异号情况 , 同号时再观察补码差值的符号 .
-这样可以避免直接计算 `y - x` 时发生溢出 .
-
-```sh
-make build/t05-less-or-equal
-./build/t05-less-or-equal
-```
-
-测试必须覆盖普通比较和 `INT32_MIN` / `INT32_MAX` 边界 .
-
-## 回归检查
-
-```sh
-make check
-```
-
-最终 32 位验证应使用 SSH 231 上的 GCC multilib :
-
-```sh
-make clean
-make CC=gcc CFLAGS="-m32 -O2 -std=c11 -Wall -Wextra -Wpedantic"
-```
+[逐题源码与运行说明](../labs/lab02/README.md) · [构建规则](../labs/lab02/Makefile)

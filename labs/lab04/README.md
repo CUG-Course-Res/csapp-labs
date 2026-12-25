@@ -5,7 +5,7 @@
 
 ## 环境
 
-下面的命令在实验目录中执行 :
+从仓库根目录进入实验目录，后续命令均在此执行。整组构建可跳过，单题目标会自行建立输出目录。见 [Makefile](Makefile)。使用 Python 3 生成文本，课程程序无需重编译。
 
 ```sh
 cd labs/lab04
@@ -23,6 +23,8 @@ make
 本仓库继续整理了 `phase0` 到 `phase6` , 并在每一题中标明独立入口 .
 
 ## t01-phase0-string
+
+源码：[t01-phase0-string/solve.py](t01-phase0-string/solve.py)
 
 ### 题目
 
@@ -59,6 +61,8 @@ objdump -d -Mintel materials/bomb
 
 ## t02-phase1-float
 
+源码：[t02-phase1-float/solve.py](t02-phase1-float/solve.py)
+
 ### 题目
 
 分析整数转换为双精度数的过程 , 找出两个 32 位整数输入 .
@@ -93,6 +97,8 @@ objdump -d -Mintel materials/bomb
 
 ## t03-phase2-loop
 
+源码：[t03-phase2-loop/solve.py](t03-phase2-loop/solve.py)
+
 ### 题目
 
 分析循环中的递推关系 , 生成九个整数 .
@@ -122,6 +128,8 @@ cat build/t03-phase2.txt
 
 ## t04-phase3-switch
 
+源码：[t04-phase3-switch/solve.py](t04-phase3-switch/solve.py)
+
 ### 题目
 
 分析跳转表 , 选择一个合法索引和值 .
@@ -130,7 +138,7 @@ cat build/t03-phase2.txt
 ### 思路
 
 先确认范围检查 , 再跟踪跳转表对应的分支 .
-当前材料中使用最短的合法输入 `254 189` .
+当前材料中使用一组合法输入 `254 189` .
 
 ### 独立构建和运行
 
@@ -145,6 +153,8 @@ cat build/t04-phase3.txt
 
 ## t05-phase4-arithmetic
 
+源码：[t05-phase4-arithmetic/solve.py](t05-phase4-arithmetic/solve.py)
+
 ### 题目
 
 根据算术比较和条件跳转 , 找出两个整数 .
@@ -152,7 +162,7 @@ cat build/t04-phase3.txt
 
 ### 思路
 
-逐条记录比较指令修改的寄存器和跳转条件 , 把它们改写成整数约束 .
+跟踪 `func4` 递归求出的区间最大值及左右扩展后的比较结果 , 把它们改写成整数约束 .
 当前材料的输入是 `1 13` .
 
 ### 独立构建和运行
@@ -167,6 +177,8 @@ cat build/t05-phase4.txt
 能够把反汇编中的算术指令和条件跳转翻译成约束 , 并说明 `1 13` 满足这些约束 .
 
 ## t06-phase5-chain
+
+源码：[t06-phase5-chain/solve.py](t06-phase5-chain/solve.py)
 
 ### 题目
 
@@ -191,6 +203,8 @@ cat build/t06-phase5.txt
 
 ## t07-phase6-arguments
 
+源码：[t07-phase6-arguments/solve.py](t07-phase6-arguments/solve.py)
+
 ### 题目
 
 分析多参数检查 , 找出七个整数的排列 .
@@ -198,7 +212,7 @@ cat build/t06-phase5.txt
 
 ### 思路
 
-先确定输入数量和每个参数对应的栈位置 , 再跟踪范围检查 , 重复检查和最终顺序约束 .
+先确定输入数量和每个参数对应的栈位置 , 再跟踪范围检查 , 重复检查和重排后链表节点值的非降序约束 .
 当前材料的输入是 `5 6 2 7 3 4 1` .
 
 ### 独立构建和运行
@@ -230,6 +244,8 @@ make check-bomb
 `make check-bomb` 只验证当前材料和当前输入的一致性 , 不替代 `objdump` 和 GDB 的逆向过程 .
 
 ## 阅读入口
+
+- [附加题目说明](materials/题目_二进制逆向工程.pdf)
 
 - [../../docs/lab04.md](../../docs/lab04.md) : 更详细的逐阶段解释 .
 - [./实验四.pdf](./实验四.pdf) : 原始实验要求 .

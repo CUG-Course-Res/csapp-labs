@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := all
 
-CC ?= gcc
-CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
+CC = gcc
+CFLAGS ?= -m32 -O2 -std=c11 -Wall -Wextra -Wpedantic
 LDLIBS ?= -lm
 
 PROGRAMS := \

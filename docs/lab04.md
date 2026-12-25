@@ -1,95 +1,21 @@
-# lab04 实现说明
+# 从反汇编还原阶段约束
 
-lab04 面对给定的 32 位 Linux `bomb` 程序 .
-每个阶段的输入生成器都只负责一个 phase , 入口分别位于 `labs/lab04/tNN-*/solve.py` .
+[主程序](../labs/lab04/materials/bomb.c) 说明每次读一行，但不包含各阶段实现。脚本中有些行直接输出已求得的答案，并未自动反编译。下面的数值来自随附 bomb，表和节点按小端 32 位整数读取。
 
-## t01-phase0-string
+## 字符串、位模式与循环
 
-通过 `strcmp` 调用和 `.rodata` 内容确认完整字符串 .
+phase0 比较整行与只读字符串，句点、大小写和空格都是数据。phase1 将 0x097684A1 转成 double，再以小端顺序拆成两个无符号字。不能把原整数直接拆半。phase2 从 134 开始，第 i 步减去第 i 个奇数；前 i 个奇数和为 i²，所以下标 8 对应 70。
 
-```sh
-cd labs/lab04
-make build/t01-phase0.txt
-cat build/t01-phase0.txt
-objdump -s -j .rodata materials/bomb
-objdump -d -Mintel materials/bomb
-```
+## 分支与递归
 
-结果是 `A text line is a sequence of ASCII characters.` .
+phase3 先检查首数是否在 254 至 263 内。减去 254 后，索引 0 选择首项，分支常数 0xbd 即 189。这里只给一组解。
 
-## t02-phase1-float
+phase4 的 func4 把闭区间分成两半，用比较和条件移动取较大值。目标 0x1c8 是 456。查看 0x804a240 起的 36 个整数，下标 3 的值为 456，下标 1 至 13 内没有更大值；向左扩到 0 会包含 498，向右扩到 14 会包含 490。因此两个边界检查都成立。
 
-程序先把一个立即数转成双精度数 , 再比较该双精度数的低 32 位和高 32 位 .
-`solve.py` 使用同样的 IEEE 754 位级拆分过程 .
+## 查表与链表
 
-```sh
-make build/t02-phase1.txt
-cat build/t02-phase1.txt
-objdump -d -Mintel materials/bomb
-```
+phase5 对首数取低四位，再按 0x804c200 的表反复取下一个下标。从 0 开始依次读到 10、1、2、14、6、15。终点计入，起点不计，共六步，和为 48。
 
-结果是 `1107296256 1101196553` .
+phase6 先保证七个编号互异且在 1 至 7 内，再依次选取链表节点。node1 至 node7 的值为 9、3、6、7、0、2、5。最终比较要求相邻节点值非降序，因此按值排序后应提交原编号，而不是节点值本身。
 
-## t03-phase2-loop
-
-从循环初值和更新指令恢复递推 :
-下一项等于上一项减去 `2 * index - 1` .
-因此九个数为 `134 133 130 125 118 109 98 85 70` .
-
-```sh
-make build/t03-phase2.txt
-cat build/t03-phase2.txt
-```
-
-实验 PDF 把该阶段标为选做 .
-
-## t04-phase3-switch
-
-先确认输入范围检查 , 再读取跳转表对应的分支 .
-当前材料中使用 `254 189` 作为合法索引和值 .
-
-```sh
-make build/t04-phase3.txt
-cat build/t04-phase3.txt
-```
-
-## t05-phase4-arithmetic
-
-逐条记录算术指令 , 寄存器变化和条件跳转 , 把它们转换成整数约束 .
-当前材料的输入是 `1 13` .
-
-```sh
-make build/t05-phase4.txt
-cat build/t05-phase4.txt
-```
-
-## t06-phase5-chain
-
-跟踪第一个输入经过的链式计算 , 再确认第二个输入与累计结果的比较 .
-当前材料的输入是 `0 48` .
-
-```sh
-make build/t06-phase5.txt
-cat build/t06-phase5.txt
-```
-
-## t07-phase6-arguments
-
-先确定七个输入对应的栈位置 , 再检查范围 , 重复值和最终顺序 .
-当前材料的排列是 `5 6 2 7 3 4 1` .
-
-```sh
-make build/t07-phase6.txt
-cat build/t07-phase6.txt
-```
-
-## 汇总检查
-
-```sh
-make check
-make check-bomb
-```
-
-`make check` 分别检查七个阶段文件 .
-`make check-bomb` 再把汇总输入交给提供的 `bomb` .
-两者都不能替代 `objdump` , GDB 和控制流分析 .
+[逐题源码与运行说明](../labs/lab04/README.md) · [构建规则](../labs/lab04/Makefile)

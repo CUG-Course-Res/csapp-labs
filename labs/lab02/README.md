@@ -5,7 +5,7 @@
 
 ## 环境
 
-下面的命令在实验目录中执行 :
+从仓库根目录进入实验目录，后续命令均在此执行。整组构建可跳过，单题目标会自行建立输出目录。见 [Makefile](Makefile)。默认 GCC 使用 `-m32 -O2 -std=c11`，第三题另加 `-fno-pie -no-pie`。
 
 ```sh
 cd labs/lab02
@@ -15,10 +15,12 @@ cd labs/lab02
 
 ```sh
 make clean
-make CC=gcc CFLAGS="-m32 -O2 -std=c11 -Wall -Wextra -Wpedantic"
+make
 ```
 
 ## t01-integer-output
+
+源码：[t01-integer-output/main.c](t01-integer-output/main.c)
 
 ### 题目
 
@@ -48,6 +50,8 @@ unsigned: au=100 bu=2147483648 cu=4294967196
 
 ## t02-float-conversion
 
+源码：[t02-float-conversion/main.c](t02-float-conversion/main.c)
+
 ### 题目
 
 观察整数转换为浮点数 , 以及浮点数转换回整数时的机器数变化 .
@@ -67,7 +71,7 @@ make build/t02-float-conversion
 
 ### 完成标准
 
-程序能输出四组机器数信息并正常返回 . 典型结果为 :
+记录四组位模式并解释舍入和越界。以下是原有示例，不是可移植断言：两次浮点转整数都超出 int32_t 范围，C11 不规定结果。
 
 ```text
 i1 = 2147483647 bits = 0x7fffffff
@@ -77,6 +81,8 @@ f2 = 0x1p+31 bits = 0x4f000000
 ```
 
 ## t03-mov-lea
+
+源码：[t03-mov-lea/main.c](t03-mov-lea/main.c)
 
 ### 题目
 
@@ -117,6 +123,8 @@ objdump -d -Mintel build/t03-mov-lea
 
 ## t04-bit-and
 
+源码：[t04-bit-and/main.c](t04-bit-and/main.c)
+
 ### 题目
 
 只使用 `~` 和 `|` 实现 :
@@ -152,6 +160,8 @@ bitAnd(6, 5) = 4
 
 ## t05-less-or-equal
 
+源码：[t05-less-or-equal/main.c](t05-less-or-equal/main.c)
+
 ### 题目
 
 只使用题目规定的位运算和加法 , 实现 :
@@ -182,7 +192,7 @@ isLessOrEqual(2147483647, -2147483648) = 0
 
 ### 完成标准
 
-程序返回值为 `0` , 正数比较和符号边界比较都得到正确结果 .
+核对五行结果依次为 `1、0、1、0、1`。退出码只检查前两例。源码用 `sizeof(int) * CHAR_BIT - 1` 求移位量，若按 PDF 严格限定运算符，`*` 和 `-` 不在白名单中。
 
 ## 整体检查
 

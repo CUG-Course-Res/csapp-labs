@@ -5,7 +5,7 @@
 
 ## 环境
 
-下面的命令在实验目录中执行 :
+从仓库根目录进入实验目录，后续命令均在此执行。整组构建可跳过，单题目标会自行建立输出目录。见 [Makefile](Makefile)。默认 GCC 使用 `-m32 -O2 -std=c11`，链接 `-lm`。
 
 ```sh
 cd labs/lab01
@@ -15,10 +15,12 @@ cd labs/lab01
 
 ```sh
 make clean
-make CC=gcc CFLAGS="-m32 -O2 -std=c11 -Wall -Wextra -Wpedantic"
+make
 ```
 
 ## t01-xor-swap
+
+源码：[t01-xor-swap/main.c](t01-xor-swap/main.c)
 
 ### 题目
 
@@ -62,6 +64,8 @@ objdump -d -Mintel build/t01-xor-swap
 
 ## t02-float-error
 
+源码：[t02-float-error/main.c](t02-float-error/main.c)
+
 ### 题目
 
 构造一个浮点数累加误差的例子 , 再给出一种减小误差的方法 .
@@ -84,6 +88,8 @@ make build/t02-float-error
 程序返回值为 `0` , 并且输出中 Kahan 的误差小于普通累加的误差 .
 
 ## t03-matrix-cache
+
+源码：[t03-matrix-cache/main.c](t03-matrix-cache/main.c)
 
 ### 题目
 
@@ -115,7 +121,7 @@ make build/t03-matrix-cache
 
 ### 完成标准
 
-两个循环版本得到相同的矩阵元素 , 并且程序能完成 `1024*1024` 矩阵乘法 .
+两个循环版本打印的中心样本一致（不是全矩阵校验） , 并且程序能完成 `1024*1024` 矩阵乘法 .
 
 ## 整体检查
 

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := all
 
-CC ?= gcc
-CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
+CC = gcc
+CFLAGS ?= -m32 -O2 -std=c11 -Wall -Wextra -Wpedantic
 
 PROGRAMS := \
 	build/t01-integer-output \
@@ -24,7 +24,7 @@ build/t02-float-conversion: t02-float-conversion/main.c | build
 	$(CC) $(CFLAGS) $< -o $@
 
 build/t03-mov-lea: t03-mov-lea/main.c | build
-	$(CC) $(CFLAGS) -m32 -fno-pie -no-pie $< -o $@
+	$(CC) $(CFLAGS) -fno-pie -no-pie $< -o $@
 
 build/t04-bit-and: t04-bit-and/main.c | build
 	$(CC) $(CFLAGS) $< -o $@

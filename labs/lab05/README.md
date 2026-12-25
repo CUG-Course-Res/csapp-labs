@@ -6,7 +6,7 @@
 
 ## 环境
 
-下面的命令在实验目录中执行 :
+从仓库根目录进入实验目录，后续命令均在此执行。整组构建可跳过，单题目标会自行建立输出目录。见 [Makefile](Makefile)。使用 Python 3 和课程原有工具，生成物不入库。
 
 ```sh
 cd labs/lab05
@@ -28,14 +28,14 @@ make clean
 make USER_ID="$userid" COOKIE="$(./materials/makecookie "$userid")"
 ```
 
-macOS 可以阅读脚本和生成十六进制输入 , 但不能替代 32 位 Linux 上的真实运行 .
+macOS 只用于阅读脚本 , 但不能替代 32 位 Linux 上的真实运行 .
 栈地址和返回地址必须以当前材料和当前环境中的 GDB 结果为准 .
 
 ## t01-smoke
 
 ### 题目
 
-让 `bufbomb` 从 `smoke` 函数返回 , 而不是回到原来的调用位置 .
+观察 `getbuf` 返回时控制流进入 `smoke` , 而不是回到原来的调用位置 .
 这是实验 PDF 中的课程要求 .
 
 ### 实现
@@ -194,10 +194,12 @@ make check
 make USER_ID="$userid" check-bufbomb
 ```
 
-`make check` 只检查每题 payload 的结构和目标地址 .
+`make check` 仅检查文件非空和指定字节串存在 .
 `make check-bufbomb` 才会在提供的 32 位 `bufbomb` 上实际运行关卡 .
 
 ## 阅读入口
 
-- [../../docs/lab05.md](../../docs/lab05.md) : 更详细的逐关解释 .
+- [附加题目说明](materials/题目_缓冲区溢出攻击.pdf)
+
+- [../../docs/lab05.md](../../docs/lab05.md) : 关卡判据与验证边界 .
 - [./实验五.pdf](./实验五.pdf) : 原始实验要求 .

@@ -5,7 +5,7 @@
 
 ## 环境
 
-下面的命令在实验目录中执行 :
+从仓库根目录进入实验目录，后续命令均在此执行。整组构建可跳过，单题目标会自行建立输出目录。见 [Makefile](Makefile)。Python 3 处理对象副本，GCC 使用 `-m32 -O2`，第三题用 `-fno-pic` 编译，所有阶段用 `-no-pie` 链接。
 
 ```sh
 cd labs/lab06
@@ -15,12 +15,14 @@ cd labs/lab06
 
 ```sh
 make clean
-make CC=gcc CFLAGS="-m32 -O2 -std=c11 -Wall -Wextra -Wpedantic" STUDENT_ID=20241003223
+make STUDENT_ID=20241003223
 ```
 
 `materials/*.o` 是题目提供的原始目标文件 . 程序只把修改后的副本写入 `build/` , 不会原地修改 `materials/` .
 
 ## t01-data
+
+源码：[t01-data/patch.py](t01-data/patch.py)
 
 ### 题目
 
@@ -56,6 +58,8 @@ objdump -s build/t01-data.o
 
 ## t02-text
 
+源码：[t02-text/patch.py](t02-text/patch.py)
+
 ### 题目
 
 修改 `phase2.o` 的 `.text` 节 , 让程序输出自己的学号 .
@@ -90,9 +94,11 @@ objdump -dr -Mintel build/t02-text.o
 
 ## t03-symbol
 
+源码：[t03-symbol/main.c](t03-symbol/main.c)
+
 ### 题目
 
-通过符号解析补齐 `phase3.o` 缺少的数组符号 .
+通过符号解析为 `phase3.o` 中的 COMMON 数组符号提供已初始化的强定义 .
 
 ### 思路
 
@@ -111,7 +117,7 @@ make build/t03-symbol
 191220086
 ```
 
-查看未定义符号和补丁对象 :
+查看 COMMON 符号和补丁对象 :
 
 ```sh
 readelf -s materials/phase3.o
@@ -123,6 +129,8 @@ readelf -s build/t03-symbol.o
 链接器能够解析 `NQqPQyqUth` , 程序输出 `191220086` .
 
 ## t04-switch
+
+源码：[t04-switch/patch.py](t04-switch/patch.py)
 
 ### 题目
 
@@ -158,6 +166,8 @@ objdump -s build/t04-switch.o
 
 ## t05-relocation
 
+源码：[t05-relocation/patch.py](t05-relocation/patch.py)
+
 ### 题目
 
 恢复 `phase5.o` 的 `.rel.text` 中被清零的 7 条重定位记录 .
@@ -191,6 +201,8 @@ readelf -r build/t05-relocation.o
 7 条空重定位记录被恢复 , 链接后的程序能够运行到结束 .
 
 ## t06-pic
+
+源码：[t06-pic/patch.py](t06-pic/patch.py)
 
 ### 题目
 
@@ -227,7 +239,7 @@ objdump -dr -Mintel build/t06-pic.o
 
 ## 材料版本说明
 
-实验 PDF 把 phase5/6 的目标字符串写成 `?K?b[Sl?Q@` , 共 10 个字符 . 当前随附的 `phase5.o` 和 `phase6.o` 中实际嵌入的是 9 个字符的 `191220086` . 由于程序使用 `strlen` , 当前材料只能产生上面记录的 9 字符输出 . 这里不篡改题目要求保持不变的数据节来强行匹配 PDF.
+phase5/6 的九字符输出与 PDF 的十字符要求不同。详见[材料版本冲突](../../docs/lab06.md#材料版本冲突)。
 
 ## 整体检查
 
@@ -241,6 +253,8 @@ make check
 `make inspect` 只打印原始 ELF32 文件的节表 . `make check` 只做汇总检查 , 不替代上面的逐题步骤 .
 
 ## 阅读入口
+
+- [附加题目说明](materials/题目_链接与ELF.pdf)
 
 - [../../docs/lab06.md](../../docs/lab06.md) : 更详细的逐阶段解释 .
 - [./实验六.pdf](./实验六.pdf) : 原始实验要求 .

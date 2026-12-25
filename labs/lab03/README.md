@@ -5,7 +5,7 @@
 
 ## 环境
 
-下面的命令在实验目录中执行 :
+从仓库根目录进入实验目录，后续命令均在此执行。整组构建可跳过，单题目标会自行建立输出目录。见 [Makefile](Makefile)。默认 GCC 使用 `-m32 -O0 -g -std=c11`。
 
 ```sh
 cd labs/lab03
@@ -15,7 +15,7 @@ cd labs/lab03
 
 ```sh
 make clean
-make CC=gcc CFLAGS="-m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic"
+make
 ```
 
 `-O0` , `-g` 和 `-fno-omit-frame-pointer` 便于 GDB 观察栈帧 .

@@ -1,21 +1,12 @@
-# lab06 实现说明
+# ELF32 节、符号与重定位
 
-## 题目对应
+[逐题操作](../labs/lab06/README.md) · [构建规则](../labs/lab06/Makefile) · [解析器](../labs/lab06/tools/elf32.py)
 
-本实验要求修改可重定位目标文件中的静态数据 , 指令和重定位记录 , 再使用链接器观察 ELF 结构和结果 . 每个阶段的入口位于 `../labs/lab06/` 对应的 `tNN-` 目录 , 原始输入位于 `../labs/lab06/materials/` .
+节头表给出每个节的文件偏移和长度。节内偏移必须加上节起点才是文件位置。例如 phase1 的 0x9a 相对 .data，而 phase5 的重定位偏移相对待修补的 .text，不是 .rel.text 自身的文件位置。
 
-## 阶段实现
+phase2 复用已有输出调用，不新增外部引用。phase3 中 readelf 显示原数组的节索引为 COM，大小 256 字节；补丁对象提供同名的已初始化定义。phase4 跳转表的节内偏移为 4 + (字符编码 - 65) × 4，前一个 4 是表起点，后一个 4 是表项宽度。
 
-| 阶段 | 修改内容 | 运行结果 |
-| --- | --- | --- |
-| `phase1` | 只替换 `.data+0x9a` 的字符串区域 | `20241003223` |
-| `phase2` | 只替换 `.text` 中的入口逻辑和嵌入字符串 | `20241003223` |
-| `phase3` | 保留 `phase3.o` 不变 , 通过补丁对象提供映射数组符号 | `191220086` |
-| `phase4` | 只改写 `.rodata` 中与 cookie 字符对应的 switch 表项 | `191220086` |
-| `phase5` | 恢复 `.rel.text` 中 7 条被清零的 REL 记录 | `UuUHH[[!?` |
-| `phase6` | 恢复 8 条 PIC 记录并补回两个 thunk 函数 | `a*aTTgg-K` |
-
-`phase1` 和 `phase2` 使用学号参数 . `phase3` 至 `phase6` 使用随附目标文件中的固定数据 , 因此其输出由材料版本决定 .
+ELF32 REL 每条记录含两个 32 位字段，分别指定修补位置和符号索引与类型的组合。加数在被修补位置。绝对引用按符号地址加上加数计算，PC 相对引用还要减去修补位置的地址。PIC 通过 thunk 取得当前代码位置，再定位全局偏移表（GOT），以间接方式访问数据。
 
 ## 关键实现
 
@@ -28,15 +19,6 @@
 - `t06-pic/patch.py` 按 PIC 指令形式恢复 `R_386_GOTPC` 和 `R_386_GOT32X` 记录 , 并把两个四字节 thunk 从 NOP 序列恢复为 `mov eax,[esp]; ret` 和 `mov ebx,[esp]; ret` .
 
 所有输出文件都写入 `build/` . `materials/*.o` 不会被原地修改 , 并且必须保留在版本控制中 .
-
-## 运行
-
-```sh
-make STUDENT_ID=20241003223
-make inspect
-make check
-objdump -dr -Mintel build/t06-pic.o
-```
 
 ## 材料版本冲突
 

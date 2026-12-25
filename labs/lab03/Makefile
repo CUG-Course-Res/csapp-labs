@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := all
 
-CC ?= cc
-CFLAGS ?= -O0 -g -std=c11 -Wall -Wextra -Wpedantic
+CC = gcc
+CFLAGS ?= -m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic
 
 PROGRAMS := \
 	build/t01-calls \
