@@ -28,7 +28,7 @@ build/t03-matrix-cache: t03-matrix-cache/main.c | build
 check: all
 	./build/t01-xor-swap
 	./build/t02-float-error
-	./build/t03-matrix-cache 16
+	./build/t03-matrix-cache
 
 clean:
 	rm -rf build
