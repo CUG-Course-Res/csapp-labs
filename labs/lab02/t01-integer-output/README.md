@@ -15,30 +15,30 @@
 ```sh
 make -B build/t01-integer-output
 ./build/t01-integer-output
-objdump -Mintel --no-show-raw-insn --disassemble=main build/t01-integer-output
+objdump -M att --no-show-raw-insn --disassemble=main build/t01-integer-output
 ```
 
-以下摘自 `main`。Intel 语法中目标写在左边。`push` 把参数压入栈，`lea` 在这里算出格式字符串的地址，`call` 调用输出函数。
+以下摘自 `main`。AT&T 双操作数指令先写源、后写目标。`%` 标出寄存器，`$` 标出立即数。`push` 把参数压入栈，`lea` 在这里算出格式字符串的地址，`call` 调用输出函数。
 
 ```asm
-107d: push 0xffffff9c
-107f: push 0x80000000
-1084: lea  eax,[ebx-0x1fd0]
-108a: push 0x64
-108c: push eax
-108d: push 0x2
-108f: call 1040 <__printf_chk@plt>
+107d:	push   $0xffffff9c
+107f:	push   $0x80000000
+1084:	lea    -0x1fd0(%ebx),%eax
+108a:	push   $0x64
+108c:	push   %eax
+108d:	push   $0x2
+108f:	call   1040 <__printf_chk@plt>
 
-1097: lea  eax,[ebx-0x1fb3]
-109d: push 0xffffff9c
-109f: push 0x80000000
-10a4: push 0x64
-10a6: push eax
-10a7: push 0x2
-10a9: call 1040 <__printf_chk@plt>
+1097:	lea    -0x1fb3(%ebx),%eax
+109d:	push   $0xffffff9c
+109f:	push   $0x80000000
+10a4:	push   $0x64
+10a6:	push   %eax
+10a7:	push   $0x2
+10a9:	call   1040 <__printf_chk@plt>
 ```
 
-本次二进制调用的是带检查的 `__printf_chk`。按压栈顺序，先放第三、第二、第一项，再放格式串地址，最后的 `2` 是检查标志，不是第四个待打印整数。两次的三个数完全相同，变的是 `lea` 得到的格式串地址。编译器直接用了常量，没必要为六个名字各分配一个栈位置。
+本次二进制调用的是带检查的 `__printf_chk`。例如 `lea -0x1fd0(%ebx),%eax` 把 `%ebx` 减去 `0x1fd0` 得到的地址写入 `%eax`，不读取字符串内容。`push %eax` 压入这个地址。这里每次压入 4 字节。按压栈顺序，先放第三、第二、第一项，再放格式串地址，最后的 `$0x2` 是检查标志，不是第四个待打印整数。两次的三个数完全相同，变的是 `lea` 得到的格式串地址。编译器直接用了常量，没必要为六个名字各分配一个栈位置。
 
 ## 3. 结果：按格式解释同一组位
 

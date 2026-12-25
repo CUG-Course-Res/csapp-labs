@@ -17,34 +17,34 @@ return ~(~x | ~y);
 ```sh
 make -B build/t04-bit-and
 ./build/t04-bit-and
-objdump -Mintel --no-show-raw-insn --disassemble=main build/t04-bit-and
+objdump -M att --no-show-raw-insn --disassemble=main build/t04-bit-and
 ```
 
 ```asm
-107d: push 0x4
-107f: lea  eax,[ebx-0x1fd0]
-1085: push eax
-1086: push 0x2
-1088: call 1040 <__printf_chk@plt>
+107d:	push   $0x4
+107f:	lea    -0x1fd0(%ebx),%eax
+1085:	push   %eax
+1086:	push   $0x2
+1088:	call   1040 <__printf_chk@plt>
 ```
 
-`int result = bit_and(6, 5);` 的两个输入都是常量。编译器在编译时就算出了 4，这叫常量折叠。第一个 `push` 是传给打印函数的结果，随后是格式串和检查标志。这里不能从打印的 4 看出原式用了哪些运算符。
+`int result = bit_and(6, 5);` 的两个输入都是常量。编译器在编译时就算出了 4，这叫常量折叠。`push $0x4` 压入立即数 4。`lea` 把格式串地址写入 `%eax`，接着 `push %eax` 压入地址，`push $0x2` 压入检查标志。这里不能从打印的 4 看出原式用了哪些运算符。
 
 ## 3. 单独观察接收参数的函数
 
 ```sh
 gcc -m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic t04-bit-and/main.c -o build/t04-bit-and-O0
-objdump -Mintel --no-show-raw-insn --disassemble=bit_and build/t04-bit-and-O0
+objdump -M att --no-show-raw-insn --disassemble=bit_and build/t04-bit-and-O0
 ```
 
 ```asm
-11aa: mov eax,DWORD PTR [ebp+0x8]
-11ad: and eax,DWORD PTR [ebp+0xc]
-11b0: pop ebp
-11b1: ret
+11aa:	mov    0x8(%ebp),%eax
+11ad:	and    0xc(%ebp),%eax
+11b0:	pop    %ebp
+11b1:	ret
 ```
 
-`[ebp+0x8]` 和 `[ebp+0xc]` 是本函数的两个 32 位参数位置。`mov` 让 `eax` 得到 x，`and` 使其变为 x 与 y 的按位与。返回时调用者从 `eax` 取结果。即使 `-O0`，编译器仍能把等价表达式直接翻成 `and`。限制检查的是 C 源式，不是处理器指令名。
+`0x8(%ebp)` 和 `0xc(%ebp)` 是本函数的两个 32 位参数位置。AT&T 双操作数指令先写源、后写目标。`mov` 从第一个位置读出 x 写入 `%eax`，`and 0xc(%ebp),%eax` 再读出 y 与 `%eax` 按位与，结果仍在 32 位的 `%eax` 中。返回时调用者从 `%eax` 取结果。即使 `-O0`，编译器仍能把等价表达式直接翻成 `and`。限制检查的是 C 源式，不是处理器指令名。
 
 ## 4. 核对结果和边界
 

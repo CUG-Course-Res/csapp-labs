@@ -17,29 +17,29 @@
 ```sh
 make -B build/t02-float-conversion
 ./build/t02-float-conversion
-objdump -Mintel --no-show-raw-insn --disassemble=main build/t02-float-conversion
+objdump -M att --no-show-raw-insn --disassemble=main build/t02-float-conversion
 ```
 
 ```asm
-107a: push 0x7fffffff
-107f: push 0x7fffffff
-108d: call 1040 <__printf_chk@plt>
-1098: push 0x7fffffff
-109d: push 0x7fffffff
-10a5: call 1040 <__printf_chk@plt>
+107a:	push   $0x7fffffff
+107f:	push   $0x7fffffff
+108d:	call   1040 <__printf_chk@plt>
+1098:	push   $0x7fffffff
+109d:	push   $0x7fffffff
+10a5:	call   1040 <__printf_chk@plt>
 ```
 
-前两个 `printf` 各传一个十进制数和一份十六进制编码。各自两个参数都已变成立即数，即直接写在指令中的常量。这里没有在运行时先生成 `ftemp` 再转换的过程。
+AT&T 的 `$` 表示立即数，`push $0x7fffffff` 把这个 32 位值压入栈。前两个 `printf` 各传一个十进制数和一份十六进制编码。各自两个参数都已变成立即数，即直接写在指令中的常量。这里没有在运行时先生成 `ftemp` 再转换的过程。
 
 ```asm
-10b3: push 0x51187654
-10b8: push 0x42230eca
-10bd: push 0x80000000
-10c5: call 1040 <__printf_chk@plt>
-10d3: push 0x4f000000
-10d8: push 0x41e00000
-10dd: push 0x0
-10e2: call 1040 <__printf_chk@plt>
+10b3:	push   $0x51187654
+10b8:	push   $0x42230eca
+10bd:	push   $0x80000000
+10c5:	call   1040 <__printf_chk@plt>
+10d3:	push   $0x4f000000
+10d8:	push   $0x41e00000
+10dd:	push   $0x0
+10e2:	call   1040 <__printf_chk@plt>
 ```
 
 后两个 `printf` 先压入 `float_bits` 对应的 32 位编码，再压入供 `%a` 打印的 `double` 的高低两半。`float` 作为可变参数会提升为 `double`，所以 `10bd` 的 `0x80000000` 只是这个双精度数的低半部，不是 `itemp`。
@@ -60,31 +60,33 @@ f2 = 0x1p+31 bits = 0x4f000000
 ```sh
 gcc -m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic t02-float-conversion/main.c -o build/t02-float-conversion-O0
 ./build/t02-float-conversion-O0
-objdump -Mintel --no-show-raw-insn --disassemble=main build/t02-float-conversion-O0
+objdump -M att --no-show-raw-insn --disassemble=main build/t02-float-conversion-O0
 ```
 
 ```asm
-11f1: mov   DWORD PTR [ebp-0x20],0x7fffffff
-11f8: fild  DWORD PTR [ebp-0x20]
-11fb: fstp  DWORD PTR [ebp-0x1c]
-11fe: fld   DWORD PTR [ebp-0x1c]
-120f: fldcw WORD PTR [ebp-0x2c]
-1212: fistp DWORD PTR [ebp-0x18]
-1215: fldcw WORD PTR [ebp-0x2a]
+11f1:	movl   $0x7fffffff,-0x20(%ebp)
+11f8:	fildl  -0x20(%ebp)
+11fb:	fstps  -0x1c(%ebp)
+11fe:	flds   -0x1c(%ebp)
+120f:	fldcw  -0x2c(%ebp)
+1212:	fistpl -0x18(%ebp)
+1215:	fldcw  -0x2a(%ebp)
 ```
 
-`ebp` 是本次栈帧的定位基准。`fild` 把整数 `i1` 读到 x87 浮点运算单元，`fstp` 写成四字节单精度 `ftemp`，舍入就在这里发生。`fld` 再读入它，`fldcw` 临时选择向零截断，`fistp` 尝试写整数 `i2`，随后恢复控制字。
+AT&T 中 `movl $0x7fffffff,-0x20(%ebp)` 把左侧立即数写到 `%ebp` 下方 32 字节处。这里 `movl`、`fildl`、`fistpl` 的 `l` 表示 32 位整数，`flds` 和 `fstps` 的 `s` 表示单精度浮点数。
+
+`fildl` 把整数 `i1` 读到 x87 浮点运算单元，`fstps` 写成四字节单精度 `ftemp`，舍入就在这里发生。`flds` 再读入它，`fldcw` 临时选择向零截断，`fistpl` 尝试写整数 `i2`，随后恢复控制字。
 
 ```asm
-1218: fld   DWORD PTR [ebx-0x1f70]
-121e: fstp  DWORD PTR [ebp-0x14]
-1221: fld   DWORD PTR [ebp-0x14]
-1227: fistp DWORD PTR [ebp-0x10]
-122d: fild  DWORD PTR [ebp-0x10]
-1230: fstp  DWORD PTR [ebp-0xc]
+1218:	flds   -0x1f70(%ebx)
+121e:	fstps  -0x14(%ebp)
+1221:	flds   -0x14(%ebp)
+1227:	fistpl -0x10(%ebp)
+122d:	fildl  -0x10(%ebp)
+1230:	fstps  -0xc(%ebp)
 ```
 
-第二组先读入已转换好的浮点常量，写到 `f1`。第二次 `fistp` 写 `itemp`，最后两条把它作为有符号整数读回，保存为 `f2`。
+第二组的 `flds -0x1f70(%ebx)` 从 `%ebx` 相对寻址的位置读入已转换好的浮点常量，写到 `f1`。第二次 `fistpl` 写 `itemp`，最后两条把它作为有符号整数读回，保存为 `f2`。
 
 ## 4. 用 GDB 核对六个机器数
 
@@ -103,7 +105,7 @@ Control Word:        0x037f   IM DM ZM OM UM PM
 
 `x/6xw` 从指定地址按十六进制读取六个四字节字。只有结合上面的存储偏移，才能确认这次六个位置连续。`IE` 表示发生过无效操作，`IM` 表示该异常被屏蔽。本次 x87 两次越界整数存储都写入了 `0x80000000`，再按整数读回就是 $-2^{31}$。
 
-| 变量 | 相对 ebp | `-O0` 实读 | `-O2` 可确认的参数或限制 |
+| 变量 | 相对 `%ebp` | `-O0` 实读 | `-O2` 可确认的参数或限制 |
 |---|---|---|---|
 | i1 | -0x20 | `0x7fffffff` | `0x7fffffff` |
 | ftemp | -0x1c | `0x4f000000` | 未单独存储；按就近舍入推导为 `0x4f000000` |

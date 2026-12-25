@@ -32,39 +32,39 @@ return less_if_opposite | less_or_equal_if_same;
 ```sh
 make -B build/t05-less-or-equal
 ./build/t05-less-or-equal
-objdump -Mintel --no-show-raw-insn --disassemble=main build/t05-less-or-equal
+objdump -M att --no-show-raw-insn --disassemble=main build/t05-less-or-equal
 ```
 
-函数已内联，即编译器把比较放进了 `main` 的样例循环。以下为关键片段，Intel 语法左边是目标。
+函数已内联，即编译器把比较放进了 `main` 的样例循环。以下片段使用 AT&T 语法，双操作数指令先写源、后写目标。
 
 ```asm
-10f8: mov ebx,DWORD PTR [esi]
-10fa: mov ecx,DWORD PTR [esi+0x4]
-1100: mov eax,DWORD PTR [esi+0x4]
-1103: sub ecx,ebx
-1105: mov edi,ebx
-1107: shr edi,0x1f
-110a: shr eax,0x1f
-110d: not ecx
-110f: shr ecx,0x1f
+10f8:	mov    (%esi),%ebx
+10fa:	mov    0x4(%esi),%ecx
+1100:	mov    0x4(%esi),%eax
+1103:	sub    %ebx,%ecx
+1105:	mov    %ebx,%edi
+1107:	shr    $0x1f,%edi
+110a:	shr    $0x1f,%eax
+110d:	not    %ecx
+110f:	shr    $0x1f,%ecx
 ```
 
-`esi` 指向一组样例，`ebx` 读 x，`ecx` 和 `eax` 各读一份 y。`sub` 对应源式 `y_bits + (~x_bits + 1u)`。`shr` 是补零右移，`0x1f` 就是 31。此时 `edi` 和 `eax` 分别是 x 和 y 的符号位。对差值先取反再右移，得到的 `ecx` 正好对应 `nonnegative`。
+`%esi` 指向一组样例，`(%esi)` 是 x 的位置，`0x4(%esi)` 是 y 的位置。`%ebx` 读 x，`%ecx` 和 `%eax` 各读一份 y。`sub %ebx,%ecx` 从 `%ecx` 中减去 `%ebx`，把 y − x 的低 32 位写回 `%ecx`，对应源式 `y_bits + (~x_bits + 1u)`。`shr` 是补零右移，`$0x1f` 表示立即数 31。此时 `%edi` 和 `%eax` 分别是 x 和 y 的符号位。对差值先取反再右移，得到的 `%ecx` 正好对应 `nonnegative`。
 
 ```asm
-1112: cmp  edi,eax
-1114: not  eax
-1116: sete dl
-1119: and  eax,edi
-111b: add  esi,0x8
-111e: and  edx,ecx
-1120: or   edx,eax
-1122: push edx
+1112:	cmp    %eax,%edi
+1114:	not    %eax
+1116:	sete   %dl
+1119:	and    %edi,%eax
+111b:	add    $0x8,%esi
+111e:	and    %ecx,%edx
+1120:	or     %eax,%edx
+1122:	push   %edx
 ```
 
-`cmp` 比较的是两个符号位。中间的 `not` 不改比较标志，所以 `sete dl` 仍在同号时把 `edx` 的最低字节设为 1，否则设为 0。`and edx,ecx` 只留下同号且差非负的情况。另一边，`not eax` 和 `and eax,edi` 只在 x 负、y 非负时得到 1。`or` 合并两条路径，`push edx` 把结果传给打印函数。`add esi,0x8` 只是移到下一对整数。
+`cmp %eax,%edi` 按 `%edi` 减 `%eax` 设置标志，不写回差值。两个符号位相同就会置零标志。中间的 `not` 不改比较标志，所以 `sete %dl` 仍在同号时把 `%edx` 的最低字节设为 1，否则设为 0。`and %ecx,%edx` 只留下同号且差非负的情况。另一边，`not %eax` 和 `and %edi,%eax` 只在 x 负、y 非负时得到 1。`or %eax,%edx` 合并两条路径，`push %edx` 把结果传给打印函数。`add $0x8,%esi` 只是移到下一对整数。
 
-例如 `(4,5)` 的差是 1，两个符号位都是 0，故 `ecx=1`、`dl=1`，异号项 `eax=0`，合并后 `edx=1`。机器指令 `sub`、`cmp` 是编译器选择的等价实现，不能据此认定源码使用了减号或比较运算符。
+例如 `(4,5)` 的差是 1，两个符号位都是 0，故 `%ecx=1`、`%dl=1`，异号项 `%eax=0`，合并后 `%edx=1`。机器指令 `sub`、`cmp` 是编译器选择的等价实现，不能据此认定源码使用了减号或比较运算符。
 
 ## 4. 核对正反例和边界
 
