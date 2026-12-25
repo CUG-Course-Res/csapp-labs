@@ -1,21 +1,24 @@
 #include <inttypes.h>
-#include <stdint.h>
 #include <stdio.h>
 
+/*
+ * 无需输入，对比 lea 得到的元素地址和 mov 读出的元素值。
+ * 打印寄存器快照，两个读数均与数组一致时返回 0，否则返回 1。
+ */
 int main(void)
 {
-    uint32_t values[2] = {0x12345678u, 0x11223344u};
-    uint32_t address0;
-    uint32_t address1;
-    uint32_t value0;
-    uint32_t value1;
+    uint32_t p[2] = {0x12345678u, 0x11223344u};
+    uint32_t address0, address1;
+    uint32_t value0, value1;
     uint32_t index;
 
+    // 寄存器会被下一次寻址复用，先把每一步的结果保存给 printf。
     __asm__ volatile(
         "leal 0(%[base]), %%eax\n\t"
         "movl %%eax, %[address0]\n\t"
         "movl (%%eax), %%ebx\n\t"
         "movl %%ebx, %[value0]\n\t"
+        // eax 仍指向 p[0]，下标乘以 4 才是字节偏移。
         "movl $1, %%ecx\n\t"
         "leal (%%eax, %%ecx, 4), %%eax\n\t"
         "movl %%eax, %[address1]\n\t"
@@ -27,7 +30,7 @@ int main(void)
           [address1] "=m"(address1),
           [value1] "=m"(value1),
           [index] "=m"(index)
-        : [base] "r"(values)
+        : [base] "r"(p)
         : "eax", "ebx", "ecx", "memory");
 
     printf("eax after lea p[0] = 0x%08" PRIx32 "\n", address0);
@@ -39,5 +42,5 @@ int main(void)
            address0, value0);
     printf("p[1]: address=0x%08" PRIx32 " value=0x%08" PRIx32 "\n",
            address1, value1);
-    return value0 == values[0] && value1 == values[1] ? 0 : 1;
+    return value0 == p[0] && value1 == p[1] ? 0 : 1;
 }

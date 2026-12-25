@@ -1,18 +1,21 @@
-#include <inttypes.h>
 #include <stdio.h>
 
+/*
+ * 无需输入，按题目中的两种类型打印三组 32 位整数。
+ * 每组共用同一位模式，打印后返回 0。
+ */
 int main(void)
 {
-    const int32_t ai = 100;
-    const int32_t bi = (int32_t)UINT32_C(2147483648);
-    const int32_t ci = -100;
-    const uint32_t au = 100;
-    const uint32_t bu = UINT32_C(2147483648);
-    const uint32_t cu = UINT32_C(0xffffff9c);
+    int ai = 100;
+    unsigned bu = 2147483648u;
+    int ci = -100;
 
-    printf("signed:   ai=%" PRId32 " bi=%" PRId32 " ci=%" PRId32 "\n",
-           ai, bi, ci);
-    printf("unsigned: au=%" PRIu32 " bu=%" PRIu32 " cu=%" PRIu32 "\n",
-           au, bu, cu);
+    // 在实验的 GCC -m32 环境中，转换只改变对这 32 位的解释。
+    unsigned au = (unsigned)ai;
+    int bi = (int)bu;
+    unsigned cu = (unsigned)ci;
+
+    printf("signed:   ai=%d bi=%d ci=%d\n", ai, bi, ci);
+    printf("unsigned: au=%u bu=%u cu=%u\n", au, bu, cu);
     return 0;
 }
