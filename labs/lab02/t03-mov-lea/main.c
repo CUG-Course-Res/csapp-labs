@@ -1,4 +1,3 @@
-/* 实验二 2.3：弯引号改为半角，void main() 改为 int main() 以正常返回。 */
 #include "stdio.h"
 int main()
 {
