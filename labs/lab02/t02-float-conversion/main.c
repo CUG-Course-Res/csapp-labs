@@ -1,40 +1,13 @@
-#include <inttypes.h>
-#include <stdio.h>
-#include <string.h>
-
-/*
- * 读取单精度数 value 的存储表示。
- * 返回原始的 32 位编码，不做浮点到整数的数值转换。
- */
-static uint32_t float_bits(float value)
+/* 实验二 2.2：仅将题面弯引号改为半角，保留重复赋值。 */
+#include "stdio.h"
+int main()
 {
-    uint32_t bits;
-    memcpy(&bits, &value, sizeof(bits));
-    return bits;
-}
-
-/*
- * 无需输入，分别观察整数和浮点数往返转换的结果。
- * 打印题目中四个变量的值和位模式，返回 0。
- */
-int main(void)
-{
-    // 两条路径转回整数时都超出 int32_t 范围，C 不保证转换结果。
-    const int32_t i1 = INT32_MAX;
-    const float ftemp = (float)i1;
-    const int32_t i2 = (int32_t)ftemp;
-
-    const float f1 = (float)0x987654321;
-    const int32_t itemp = (int32_t)f1;
-    const float f2 = (float)itemp;
-
-    printf("i1 = %" PRId32 " bits = 0x%08" PRIx32 "\n",
-           i1, (uint32_t)i1);
-    printf("i2 = %" PRId32 " bits = 0x%08" PRIx32 "\n",
-           i2, (uint32_t)i2);
-    printf("f1 = %a bits = 0x%08" PRIx32 "\n",
-           f1, float_bits(f1));
-    printf("f2 = %a bits = 0x%08" PRIx32 "\n",
-           f2, float_bits(f2));
-    return 0;
+    int i1=0x7fffffff, i2, itemp;
+    float f1=0x987654321, f2, ftemp;
+    ftemp=i1;
+    i2=ftemp;
+    itemp=f1;
+    itemp=f1;
+    f2=itemp;
+    printf("i1=%d, i2=%d, f1=%f, f2=%f\n", i1, i2, f1, f2);
 }
