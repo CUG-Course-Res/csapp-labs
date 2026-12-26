@@ -11,6 +11,15 @@
 
 完整推导、命令和证据见 [phase1 README](../labs/lab06/t01-data/README.md) 与 [phase2 README](../labs/lab06/t02-text/README.md)。
 
+## Lab 6 phase5、phase6 材料核查（2026-12-26）
+
+这两阶段的附件与 PDF 验收目标仍不一致，本轮不把它们记为完全通过。
+
+- [链接与 ELF 题目](../labs/lab06/materials/题目_链接与ELF.pdf)对 phase5、phase6 都要求输出十字符 `?K?b[Sl?Q@`。
+- 两个附件里的原始数据都只有九字符 `191220086`，后面紧跟零字节。当前补丁链接后，`build/t05-relocation` 输出 `UuUHH[[!?`，`build/t06-pic` 输出 `a*aTTgg-K`；两者都是九字符加换行，`wc -c` 均为 10。恢复重定位和取址函数不会改变逐字符编码的长度。
+- 服务器课程档案 `_csapp-course-archive-2026-11-29/res/lab06/` 中的 phase5.o、phase6.o 和题目 PDF 与仓库中对应文件的 SHA-256 分别相同（phase5.o `6cfcffc7…`，phase6.o `a9bdaf83…`，PDF `de413ef0…`）；没有找到另一版附件。
+- 因此按 PDF 的十字符目标不能认定这两关已满足；按当前附件，现有构建只产生九字符结果。需要向老师确认材料版本和验收标准。本轮没有修改这些材料。
+
 ## Lab 5 smoke、fizz 复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab05` 用 `make -B build/t01-smoke.hex build/t02-fizz.hex` 重新生成两份十六进制输入，经 `materials/hex2raw` 转成二进制后用仓库自带的 `materials/bufbomb` 直接运行。按仓库 Makefile 默认的 `USER_ID=20241003223`，`materials/makecookie` 给出 cookie `0x6a64d17e`。结果为：
