@@ -1,5 +1,15 @@
 # 实验验证记录
 
+## Lab 5 smoke、fizz 复核（2026-12-26）
+
+在 SSH 服务器的 `labs/lab05` 用 `make -B build/t01-smoke.hex build/t02-fizz.hex` 重新生成两份十六进制输入，经 `materials/hex2raw` 转成二进制后用仓库自带的 `materials/bufbomb` 直接运行。按仓库 Makefile 默认的 `USER_ID=20241003223`，`materials/makecookie` 给出 cookie `0x6a64d17e`。结果为：
+
+- smoke 打印 `Smoke!: You called smoke()`、`VALID` 和 `NICE JOB!`，退出状态为 0。GDB 在调用 `Gets` 前看到 `getbuf` 的 `$ebp+4` 为 `0x08049584`，返回后变为 `0x080493d5`，与缓冲区起点 `$ebp-0x67` 相差 `0x6b` 字节；继续执行在 `0x080493d5` 的 `smoke` 第一条指令停下。
+- fizz 打印 `Fizz!: You called fizz(0x6a64d17e)`、`VALID` 和 `NICE JOB!`，退出状态为 0。GDB 在 `Gets` 返回后看到从 `$ebp+4` 起三个字为 `0x08049402`、`0x00000000`、`0x6a64d17e`；在 `fizz` 的 `0x8049408` 看到 `0x8(%ebp)` 与 `0x804d1a0` 处的全局 cookie 均为 `0x6a64d17e`。用 `--cookie 0x6a64d17f` 生成的输入打印 `Misfire: You called fizz(0x6a64d17f)`，没有 `VALID`，退出状态仍为 0。
+- 用原题文档给出的 `0809NJU064` 时，`makecookie` 给出 `0x420e0c1b`；按该 cookie 重新生成 fizz 输入后，smoke 和 fizz 也都通过了相同的 `VALID` / `NICE JOB!` 检查。仓库默认的 `20241003223` 与原题文档给出的 userid 不是同一个值，交付时采用哪一个仍需确认。
+
+完整推导、命令和证据见 [smoke README](../labs/lab05/t01-smoke/README.md) 与 [fizz README](../labs/lab05/t02-fizz/README.md)。
+
 ## Lab 4 phase0、phase1 复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab04` 用 `make -B build/phase0-6.txt` 重新生成七行解答，再运行仓库自带的 `materials/bomb`（IA-32，ET_EXEC；GDB 15.0.50）。结果为：
