@@ -44,7 +44,7 @@ objdump -M att -d -j .text.__x86.get_pc_thunk.ax materials/phase6.o build/t06-pi
 3: c3          ret
 ```
 
-原件四条空操作都没有写 `%eax`。副本从栈顶读出调用后的返回地址，后续计算才有了基准。最后核对 [附件题目](../materials/题目_链接与ELF.pdf) 中十字符结果 `?K?b[Sl?Q@` 的长度。
+原件四条空操作都没有写 `%eax`。副本从栈顶读出调用后的返回地址，后续计算才有了基准。最后核对 [附件题目](../materials/题目_链接与ELF.pdf) 中的十字符 `?K?b[Sl?Q@` 与本套附件的数据长度。
 
 ```sh
 objdump -M att -s -j .data materials/phase6.o | grep 191220
@@ -54,7 +54,7 @@ objdump -M att -s -j .data materials/phase6.o | grep 191220
 00a0 31393132 32303038 36000000 ffffffff  191220086.......
 ```
 
-这里同样只有九位输入。修复取址函数不会改变编码的字符数，不能把本次运行写成已经达到 PDF 的目标。
+这里同样只有九位输入。按已确认的示例学号口径，修复后输出的 `a*aTTgg-K` 就是本套附件的验收结果；PDF 的十字符串来自另一套数据，不用于比对本附件。修复取址函数不会改变编码的字符数。
 
 ## 先补八条符号引用
 

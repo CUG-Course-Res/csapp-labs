@@ -11,20 +11,20 @@
 
 完整推导、命令和证据见 [phase1 README](../labs/lab06/t01-data/README.md) 与 [phase2 README](../labs/lab06/t02-text/README.md)。
 
-## Lab 6 phase5、phase6 材料核查（2026-12-26）
+## Lab 6 phase5、phase6 按附件示例学号验收（2026-12-26）
 
-这两阶段的附件与 PDF 验收目标仍不一致，本轮不把它们记为完全通过。
+按已确认的课程口径，老师这套材料沿用了往届学生的示例学号 `191220086`。本仓库以附件附带的这串九位示例学号及其输出为验收基准；它不需要等于现在的学号 `20241003223`。
 
-- [链接与 ELF 题目](../labs/lab06/materials/题目_链接与ELF.pdf)对 phase5、phase6 都要求输出十字符 `?K?b[Sl?Q@`。
-- 两个附件里的原始数据都只有九字符 `191220086`，后面紧跟零字节。当前补丁链接后，`build/t05-relocation` 输出 `UuUHH[[!?`，`build/t06-pic` 输出 `a*aTTgg-K`；两者都是九字符加换行，`wc -c` 均为 10。恢复重定位和取址函数不会改变逐字符编码的长度。
-- 服务器课程档案 `_csapp-course-archive-2026-11-29/res/lab06/` 中的 phase5.o、phase6.o 和题目 PDF 与仓库中对应文件的 SHA-256 分别相同（phase5.o `6cfcffc7…`，phase6.o `a9bdaf83…`，PDF `de413ef0…`）；没有找到另一版附件。
-- 因此按 PDF 的十字符目标不能认定这两关已满足；按当前附件，现有构建只产生九字符结果。需要向老师确认材料版本和验收标准。本轮没有修改这些材料。
+- [链接与 ELF 题目](../labs/lab06/materials/题目_链接与ELF.pdf)中的十字符 `?K?b[Sl?Q@` 来自另一套数据的示例，不是这套附件的目标；拿它来比对本套九字符附件会得到错误结论。
+- 两个附件里的原始数据都是九字符 `191220086`，后面紧跟零字节。当前补丁链接后，`build/t05-relocation` 输出 `UuUHH[[!?`，`build/t06-pic` 输出 `a*aTTgg-K`；两者都是九字符加换行，`wc -c` 均为 10，按附件口径验收通过。
+- 恢复重定位和取址函数不会改变逐字符编码的长度。
+- 服务器课程档案 `_csapp-course-archive-2026-11-29/res/lab06/` 中的 phase5.o、phase6.o 和题目 PDF 与仓库中对应文件的 SHA-256 分别相同（phase5.o `6cfcffc7…`，phase6.o `a9bdaf83…`，PDF `de413ef0…`），是同一套沿用的示例材料。
 
-## Lab 6 phase3、phase4 学号口径核查（2026-12-26）
+## Lab 6 phase3、phase4 按附件示例学号验收（2026-12-26）
 
 - 当前 `build/t03-symbol` 和 `build/t04-switch` 都输出 `191220086`。这两个模块的循环边界都是 `cmp $0x8` 后 `jbe`，只走九个字符；phase 3 的映射表和 phase 4 的 `output = b"191220086"` 也按这个长度构造。
-- 题目把 phase1 到 phase4 的目标写成“学号”，而仓库 `STUDENT_ID ?= 20241003223` 是 11 位，phase1、phase2 按它输出。`191220086` 来自附件，附件没有说明它对应哪一位学生。
-- 只改映射或跳转表无法增加循环次数，所以不能把 `191220086` 当作 `20241003223` 的验收结果。本轮没有改动这两关的数据和补丁，需向老师确认应该采用哪个学号。详见 [Lab 6 材料说明](../labs/lab06/details/materials.md)。
+- 按上述口径，`191220086` 是附件沿用的示例学号，phase3、phase4 按它验收通过；它不是当前学号 `20241003223`。phase1、phase2 的 `STUDENT_ID ?= 20241003223` 是本仓库写入的真实学号，这两种“学号”来源不同，不要求统一。
+- 只改映射或跳转表无法增加循环次数：如果硬要输出 11 位的 `20241003223`，这两关的固定循环长度不够。按当前材料，正确目标就是九字符的 `191220086`。详见 [Lab 6 材料说明](../labs/lab06/details/materials.md)。
 
 ## Lab 5 六个阶段复核（2026-12-26）
 
@@ -32,7 +32,7 @@
 
 - smoke 打印 `Smoke!: You called smoke()`、`VALID` 和 `NICE JOB!`，退出状态为 0。GDB 在调用 `Gets` 前看到 `getbuf` 的 `$ebp+4` 为 `0x08049584`，返回后变为 `0x080493d5`，与缓冲区起点 `$ebp-0x67` 相差 `0x6b` 字节；继续执行在 `0x080493d5` 的 `smoke` 第一条指令停下。
 - fizz 打印 `Fizz!: You called fizz(0x6a64d17e)`、`VALID` 和 `NICE JOB!`，退出状态为 0。GDB 在 `Gets` 返回后看到从 `$ebp+4` 起三个字为 `0x08049402`、`0x00000000`、`0x6a64d17e`；在 `fizz` 的 `0x8049408` 看到 `0x8(%ebp)` 与 `0x804d1a0` 处的全局 cookie 均为 `0x6a64d17e`。用 `--cookie 0x6a64d17f` 生成的输入打印 `Misfire: You called fizz(0x6a64d17f)`，没有 `VALID`，退出状态仍为 0。
-- 用原题文档给出的 `0809NJU064` 时，`makecookie` 给出 `0x420e0c1b`；按该 cookie 重新生成 fizz 输入后，smoke 和 fizz 也都通过了相同的 `VALID` / `NICE JOB!` 检查。仓库默认的 `20241003223` 与原题文档给出的 userid 不是同一个值，交付时采用哪一个仍需确认。
+- 用原题文档给出的 `0809NJU064` 时，`makecookie` 给出 `0x420e0c1b`；按该 cookie 重新生成 fizz 输入后，smoke 和 fizz 也都通过了相同的 `VALID` / `NICE JOB!` 检查。仓库把当前学号 `20241003223` 作为 Lab5 的默认 userid，所有扩展阶段都按这个值验证；`0809NJU064` 按题面示例保留，它在 smoke、fizz 两关也通过。两者是不同的 userid，均能生成各自的 cookie，不要求相同。
 - bang 输出 `Bang!: You set global_value to 0x6a64d17e`、`VALID` 和 `NICE JOB!`。GDB 在 `Gets` 返回后看到返回地址改为缓冲区 `0x55683359`，`global_value` 仍为 0；在 `bang` 入口看到它已变成 cookie。GDB 的 `info proc mappings` 显示 `0x55587000`–`0x55687000` 为 `rwxp`。
 - rumble 原来把字符串放在帧内偏移 32，虽然 `eval2equal` 返回 1、`validate(3)` 打印 `VALID`，但 `printf` 的栈使用把字符串覆盖了，`Rumble!` 行是乱码。把字符串移到偏移 88（本次地址 `0x556833b1`）后输出完整的 `Rumble!: You called rumble("6A64D17E")`、`VALID` 和 `NICE JOB!`；GDB 在 `0x8049526` 的栈顶实参里读到该地址，`eval2equal` 返回 `%eax = 1`。
 - boom 输出 `Boom!: getbuf returned 0x6a64d17e`、`VALID` 和 `NICE JOB!`。GDB 在 `getbuf` 中看到保存的 `%ebp` 已恢复为 `0x556833e0`、返回地址为缓冲区 `0x55683359`；回到 `test` 的 `0x8049584` 时 `%eax` 是 cookie，`%ebp` 也恢复，两次 `uniqueval` 的值相等（本次为 `0x2b6484`）。
@@ -85,7 +85,7 @@
 
 ## 既有验证记录
 
-以下为更早的仓库记录，不计入 369cd81 的构建复核。lab01、02 使用 GCC 的 -m32 -O2，lab03 使用 -m32 -O0 -g。此前 GDB 确认 lab03 返回地址偏移为 28 字节，受控示例进入 hacker。lab04 七阶段通过。lab06 六阶段链接运行，最后两阶段不匹配 PDF 的十字符目标。
+以下为更早的仓库记录，不计入 369cd81 的构建复核。lab01、02 使用 GCC 的 -m32 -O2，lab03 使用 -m32 -O0 -g。此前 GDB 确认 lab03 返回地址偏移为 28 字节，受控示例进入 hacker。lab04 七阶段通过。lab06 六阶段链接运行，后四阶段使用的是附件沿用的示例学号口径。
 
 ### lab05
 

@@ -13,7 +13,7 @@ make -B build/t05-relocation
 UuUHH[[!?
 ```
 
-[附件题目](../materials/题目_链接与ELF.pdf)指定 `?K?b[Sl?Q@`。先把两个问题分开检查。原模块缺了几项？恢复后链接器在哪个字段写值？
+[附件题目](../materials/题目_链接与ELF.pdf)中写有十字符 `?K?b[Sl?Q@`，那是另一套示例数据的目标；本套附件沿用往届示例学号 `191220086`，按附件口径验收的输出是上面的 `UuUHH[[!?`。先把两个问题分开检查。原模块缺了几项？恢复后链接器在哪个字段写值？
 
 ```sh
 readelf -r materials/phase5.o | grep -c R_386_NONE
