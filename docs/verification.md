@@ -30,7 +30,7 @@
 
 完整推导、命令和证据见 [smoke README](../labs/lab05/t01-smoke/README.md) 与 [fizz README](../labs/lab05/t02-fizz/README.md)。
 
-## Lab 4 phase0–phase2 复核（2026-12-26）
+## Lab 4 phase0–phase3 复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab04` 用 `make -B build/phase0-6.txt` 重新生成七行解答，再运行仓库自带的 `materials/bomb`（IA-32，ET_EXEC；GDB 15.0.50）。结果为：
 
@@ -38,8 +38,9 @@
 - 删去第一行末尾的句点后，`Well done! You seem to have warmed up!` 不再出现，该位置打印 `BOOM!!!` 和 `The bomb has blown up.`；程序继续处理后六行，退出状态仍是 0。GDB 停在 `strings_not_equal` 返回后的 `0x804946a`，`%eax` 从正确输入的 0 变为 1。
 - 把第二行第一个数从 `1107296256` 改成 `1107296257` 后，phase0 仍通过，phase1 打印 `BOOM!!!`，之后的阶段继续通过。GDB 在 `sscanf` 返回后的 `0x80494ac` 看到 `%eax = 2`；`-0x18(%ebp)` 的八个字节为 `0x42000000 0x41a2ed09`，分别等于输入的两个整数。单步越过成功分支的 `mov $0x1,%eax` 后，`%eax = 1`。
 - phase2（选做）的九项数组在 `0x8049514` 处读出为 `134 133 130 125 118 109 98 85 70`，解析函数返回 `%eax = 1`；循环结束后单步 `mov $0x1,%eax`，`%eax` 从 70 变为 1。把第三行首项改为 135 后，phase2 打印 `BOOM!!!`，后面的阶段仍继续执行。
+- phase3 的十组 `x` 与 `y` 配对（`254 189` 等）全部通过原程序；GDB 在 `0x80495c5` 看到 `%eax = 0`，单步到跳转目标 `0x80495d3`，汇合点处 `-0xc` 与 `-0x18` 均为 189。把第四行改为 `254 190` 后打印 `BOOM!!!`，后面的阶段继续。
 
-完整推导、命令和证据见 [Lab 4 phase0 README](../labs/lab04/t01-phase0-string/README.md)、[phase1 README](../labs/lab04/t02-phase1-float/README.md) 与 [phase2 README](../labs/lab04/t03-phase2-loop/README.md)。
+完整推导、命令和证据见 [Lab 4 phase0 README](../labs/lab04/t01-phase0-string/README.md)、[phase1 README](../labs/lab04/t02-phase1-float/README.md) 与 [phase2 README](../labs/lab04/t03-phase2-loop/README.md)、[phase3 README](../labs/lab04/t04-phase3-switch/README.md)。
 
 ## Lab 3.2 复核（2026-12-26）
 
