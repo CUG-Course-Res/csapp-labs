@@ -20,15 +20,19 @@
 - 服务器课程档案 `_csapp-course-archive-2026-11-29/res/lab06/` 中的 phase5.o、phase6.o 和题目 PDF 与仓库中对应文件的 SHA-256 分别相同（phase5.o `6cfcffc7…`，phase6.o `a9bdaf83…`，PDF `de413ef0…`）；没有找到另一版附件。
 - 因此按 PDF 的十字符目标不能认定这两关已满足；按当前附件，现有构建只产生九字符结果。需要向老师确认材料版本和验收标准。本轮没有修改这些材料。
 
-## Lab 5 smoke、fizz 复核（2026-12-26）
+## Lab 5 六个阶段复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab05` 用 `make -B build/t01-smoke.hex build/t02-fizz.hex` 重新生成两份十六进制输入，经 `materials/hex2raw` 转成二进制后用仓库自带的 `materials/bufbomb` 直接运行。按仓库 Makefile 默认的 `USER_ID=20241003223`，`materials/makecookie` 给出 cookie `0x6a64d17e`。结果为：
 
 - smoke 打印 `Smoke!: You called smoke()`、`VALID` 和 `NICE JOB!`，退出状态为 0。GDB 在调用 `Gets` 前看到 `getbuf` 的 `$ebp+4` 为 `0x08049584`，返回后变为 `0x080493d5`，与缓冲区起点 `$ebp-0x67` 相差 `0x6b` 字节；继续执行在 `0x080493d5` 的 `smoke` 第一条指令停下。
 - fizz 打印 `Fizz!: You called fizz(0x6a64d17e)`、`VALID` 和 `NICE JOB!`，退出状态为 0。GDB 在 `Gets` 返回后看到从 `$ebp+4` 起三个字为 `0x08049402`、`0x00000000`、`0x6a64d17e`；在 `fizz` 的 `0x8049408` 看到 `0x8(%ebp)` 与 `0x804d1a0` 处的全局 cookie 均为 `0x6a64d17e`。用 `--cookie 0x6a64d17f` 生成的输入打印 `Misfire: You called fizz(0x6a64d17f)`，没有 `VALID`，退出状态仍为 0。
 - 用原题文档给出的 `0809NJU064` 时，`makecookie` 给出 `0x420e0c1b`；按该 cookie 重新生成 fizz 输入后，smoke 和 fizz 也都通过了相同的 `VALID` / `NICE JOB!` 检查。仓库默认的 `20241003223` 与原题文档给出的 userid 不是同一个值，交付时采用哪一个仍需确认。
+- bang 输出 `Bang!: You set global_value to 0x6a64d17e`、`VALID` 和 `NICE JOB!`。GDB 在 `Gets` 返回后看到返回地址改为缓冲区 `0x55683359`，`global_value` 仍为 0；在 `bang` 入口看到它已变成 cookie。GDB 的 `info proc mappings` 显示 `0x55587000`–`0x55687000` 为 `rwxp`。
+- rumble 原来把字符串放在帧内偏移 32，虽然 `eval2equal` 返回 1、`validate(3)` 打印 `VALID`，但 `printf` 的栈使用把字符串覆盖了，`Rumble!` 行是乱码。把字符串移到偏移 88（本次地址 `0x556833b1`）后输出完整的 `Rumble!: You called rumble("6A64D17E")`、`VALID` 和 `NICE JOB!`；GDB 在 `0x8049526` 的栈顶实参里读到该地址，`eval2equal` 返回 `%eax = 1`。
+- boom 输出 `Boom!: getbuf returned 0x6a64d17e`、`VALID` 和 `NICE JOB!`。GDB 在 `getbuf` 中看到保存的 `%ebp` 已恢复为 `0x556833e0`、返回地址为缓冲区 `0x55683359`；回到 `test` 的 `0x8049584` 时 `%eax` 是 cookie，`%ebp` 也恢复，两次 `uniqueval` 的值相等（本次为 `0x2b6484`）。
+- kaboom 用同一个 `bufbomb -n` 进程读入五份输入，得到五次 `KABOOM!: getbufn returned 0x6a64d17e`、四次 `Keep going`，最后一次之后才出现 `VALID`。GDB 记录的五次缓冲区起点为 `0x556830d1`、`0x55683071`、`0x55683101`、`0x556830f1`、`0x556830c1`；固定入口 `0x55683140` 与它们的距离为 63 到 207 字节，都落在 300 字节 NOP 滑道内，恢复后的 `%ebp` 与 `testn` 调用前一致。
 
-完整推导、命令和证据见 [smoke README](../labs/lab05/t01-smoke/README.md) 与 [fizz README](../labs/lab05/t02-fizz/README.md)。
+完整推导、命令和证据见 [smoke README](../labs/lab05/t01-smoke/README.md)、[fizz README](../labs/lab05/t02-fizz/README.md)、[bang README](../labs/lab05/t03-bang/README.md)、[rumble README](../labs/lab05/t04-rumble/README.md)、[boom README](../labs/lab05/t05-boom/README.md) 与 [kaboom README](../labs/lab05/t06-kaboom/README.md)。
 
 ## Lab 4 phase0–phase6 复核（2026-12-26）
 
@@ -43,7 +47,7 @@
 - phase5 的第六行输入 `0 48` 在循环头 `0x8049848` 的 GDB 记录中依次经过 `0 → 10 → 1 → 2 → 14 → 6 → 15`，最终 `count = 6`、`sum = 48`；`8 48`（同和 7 步）与 `0 47` 都打印 `BOOM!!!`。
 - phase6 的第七行输入 `5 6 2 7 3 4 1` 通过；GDB 在 `0x804990f` 看到该排列，在 `0x8049954` 看到七个节点指针，沿重连后的链表读出的节点值为 `0 2 3 5 6 7 9`。换成 `5 6 2 7 3 1 4` 或带重复值的 `5 6 2 7 3 4 4` 都会打印 `BOOM!!!`。
 
-完整推导、命令和证据见 [Lab 4 phase0 README](../labs/lab04/t01-phase0-string/README.md)、[phase1 README](../labs/lab04/t02-phase1-float/README.md) 与 [phase2 README](../labs/lab04/t03-phase2-loop/README.md)、[phase3 README](../labs/lab04/t04-phase3-switch/README.md)。
+完整推导、命令和证据见 [Lab 4 phase0 README](../labs/lab04/t01-phase0-string/README.md)、[phase1 README](../labs/lab04/t02-phase1-float/README.md)、[phase2 README](../labs/lab04/t03-phase2-loop/README.md)、[phase3 README](../labs/lab04/t04-phase3-switch/README.md)、[phase4 README](../labs/lab04/t05-phase4-arithmetic/README.md)、[phase5 README](../labs/lab04/t06-phase5-chain/README.md) 与 [phase6 README](../labs/lab04/t07-phase6-arguments/README.md)。
 
 ## Lab 3.2 复核（2026-12-26）
 
