@@ -30,7 +30,7 @@
 
 完整推导、命令和证据见 [smoke README](../labs/lab05/t01-smoke/README.md) 与 [fizz README](../labs/lab05/t02-fizz/README.md)。
 
-## Lab 4 phase0–phase4 复核（2026-12-26）
+## Lab 4 phase0–phase5 复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab04` 用 `make -B build/phase0-6.txt` 重新生成七行解答，再运行仓库自带的 `materials/bomb`（IA-32，ET_EXEC；GDB 15.0.50）。结果为：
 
@@ -40,6 +40,7 @@
 - phase2（选做）的九项数组在 `0x8049514` 处读出为 `134 133 130 125 118 109 98 85 70`，解析函数返回 `%eax = 1`；循环结束后单步 `mov $0x1,%eax`，`%eax` 从 70 变为 1。把第三行首项改为 135 后，phase2 打印 `BOOM!!!`，后面的阶段仍继续执行。
 - phase3 的十组 `x` 与 `y` 配对（`254 189` 等）全部通过原程序；GDB 在 `0x80495c5` 看到 `%eax = 0`，单步到跳转目标 `0x80495d3`，汇合点处 `-0xc` 与 `-0x18` 均为 189。把第四行改为 `254 190` 后打印 `BOOM!!!`，后面的阶段继续。
 - phase4 的第五行输入 `1 13` 被 `sscanf` 读入；GDB 在 `0x8049741` 看到 `func4(arr, 1, 13)` 返回 `%eax = 456`。对 `0 ≤ x, y ≤ 35` 逐个运行原程序，只有 `(1, 13)` 通过；`1 12` 和 `2 13` 都会打印 `BOOM!!!`。
+- phase5 的第六行输入 `0 48` 在循环头 `0x8049848` 的 GDB 记录中依次经过 `0 → 10 → 1 → 2 → 14 → 6 → 15`，最终 `count = 6`、`sum = 48`；`8 48`（同和 7 步）与 `0 47` 都打印 `BOOM!!!`。
 
 完整推导、命令和证据见 [Lab 4 phase0 README](../labs/lab04/t01-phase0-string/README.md)、[phase1 README](../labs/lab04/t02-phase1-float/README.md) 与 [phase2 README](../labs/lab04/t03-phase2-loop/README.md)、[phase3 README](../labs/lab04/t04-phase3-switch/README.md)。
 
