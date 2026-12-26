@@ -1,5 +1,15 @@
 # 实验验证记录
 
+## Lab 4 phase0、phase1 复核（2026-12-26）
+
+在 SSH 服务器的 `labs/lab04` 用 `make -B build/phase0-6.txt` 重新生成七行解答，再运行仓库自带的 `materials/bomb`（IA-32，ET_EXEC；GDB 15.0.50）。结果为：
+
+- 七行解答依次通过，最后打印 `Congratulations! You've defused the bomb!`，退出状态为 0。
+- 删去第一行末尾的句点后，`Well done! You seem to have warmed up!` 不再出现，该位置打印 `BOOM!!!` 和 `The bomb has blown up.`；程序继续处理后六行，退出状态仍是 0。GDB 停在 `strings_not_equal` 返回后的 `0x804946a`，`%eax` 从正确输入的 0 变为 1。
+- 把第二行第一个数从 `1107296256` 改成 `1107296257` 后，phase0 仍通过，phase1 打印 `BOOM!!!`，之后的阶段继续通过。GDB 在 `sscanf` 返回后的 `0x80494ac` 看到 `%eax = 2`；`-0x18(%ebp)` 的八个字节为 `0x42000000 0x41a2ed09`，分别等于输入的两个整数。单步越过成功分支的 `mov $0x1,%eax` 后，`%eax = 1`。
+
+完整推导、命令和证据见 [Lab 4 phase0 README](../labs/lab04/t01-phase0-string/README.md) 与 [phase1 README](../labs/lab04/t02-phase1-float/README.md)。
+
 ## Lab 3.2 复核（2026-12-26）
 
 在 SSH 仓库中按 `labs/lab03/Makefile` 重新构建这次记录的 `bug.c` 和 `hack.c`（GCC 13.3.0、GDB 15.0.50），验证对象位于 `build/t02-stack-and-control-flow/`。结果为：
