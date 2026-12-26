@@ -11,6 +11,11 @@
 /labs/**/bin/
 /labs/**/obj/
 /labs/**/core
+
+# Lab 3.2 binaries compiled in the task directory instead of build/.
+/labs/lab03/t02-stack-and-control-flow/bug
+/labs/lab03/t02-stack-and-control-flow/hack
+
 __pycache__/
 *.py[cod]
 
