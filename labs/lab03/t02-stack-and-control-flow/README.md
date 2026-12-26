@@ -200,3 +200,9 @@ gcc -m32 -O0 -g -std=c11 -Wall -Wextra -Wpedantic \
 本次 `make` 构建没有加 `-z execstack`，`readelf -W -l ./bug | grep GNU_STACK` 显示栈的权限为 `RW`，没有 `E`。这次攻击并没有向栈写入然后执行新的机器指令；它只把返回地址改成了程序本来就有的 `hacker` 地址，所以不需要可执行栈。服务器的 `/proc/sys/kernel/randomize_va_space` 为 2，但填充长度用的是同一栈帧内的相对位置，地址写入也没有使用栈的绝对地址；固定下来的是 `-no-pie` 下的函数地址。
 
 这些结果只适用于这份源码、这个编译器和这些选项。C 只允许在对象范围内写入，越界即属于未定义行为。这次构建给出的是此次观察到的结果，不能据此认为其他输入、其他程序或其他编译选项也会产生同样的控制流。
+
+## 为什么不能拿 `make check` 当作这次验证的结果？
+
+当前 [lab03 的 Makefile](../Makefile) 中，`check` 仍按旧版 `hack` 的接口，从 `labs/lab03` 目录把 `hacker` 的地址作为命令行参数传进去。可是这份 `hack.c` 的 `main(void)` 不读取这个参数，`execve` 使用的路径还是相对于当前目录的 `./bug`。从 `labs/lab03` 运行时找不到那个 `./bug`，`execve` 失败后 `hack` 仍返回 0。因此这个目标会给出“成功”的退出码，却没有进入 `hacker`。
+
+本文的构建和运行使用前面的直接命令，判断是否成功看 `being hacked` 是否输出以及实际退出状态；`make check` 不作为验证依据。

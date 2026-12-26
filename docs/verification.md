@@ -7,6 +7,7 @@
 - `./bug` 接收 15 个字符时正常回显并退出 0；接收 16 个字符时也退出 0，但连同结束标记已经写了 17 字节；接收 32 个 `A` 时 shell 的 `$?` 为 139（128 + 11），进程被 SIGSEGV 终止。
 - 用 GDB 在 `strcpy` 前测得 `&buffer = 0xffffddd0`、`$ebp = 0xffffdde8`，返回地址槽与数组起点相差 `0x1c`（28）字节。执行 `strcpy` 后，`$ebp+4` 从 `0x08049259` 变成 `0x08049196`；继续执行输出 `being hacked`，进程退出 0。
 - 这次构建启用了 `-fno-stack-protector`、`-no-pie`；`GNU_STACK` 为 `RW`，没有 `E`，也没有使用 `-z execstack`。`/proc/sys/kernel/randomize_va_space` 为 2。
+- 另外执行了 `make check`：退出状态为 0，但没有输出 `being hacked`。该目标仍按旧 `hack` 的命令行接口并从错误目录调用程序，不能作为本次验证的依据；本文使用直接构建并运行 `./hack` 的结果。
 
 完整推导、命令和证据见 [Lab 3.2 README](../labs/lab03/t02-stack-and-control-flow/README.md)。结论只适用于这次源码、编译器和编译选项。
 
