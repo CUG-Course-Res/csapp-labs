@@ -1,15 +1,32 @@
-# 控制流
+# 被覆盖的 `%ebp` 为什么不用恢复？
 
-## 正常调用返回到哪里
+以下命令在 `labs/lab05` 目录运行。
 
-按[题目中的 C 伪代码](../materials/题目_缓冲区溢出攻击.pdf)，`test()` 先声明整数 `val`，再用 `uniqueval()` 的返回值初始化局部变量 `local`。执行 `val = getbuf()` 时，调用者暂停，等待 `getbuf` 返回，再把结果赋给 `val`。
+## 先把 107 个填充字节按偏移摆开
 
-正常路径下一步是检查 `local` 是否仍等于 `uniqueval()`。返回值和返回位置是两个不同概念：前者决定 `val` 得到什么，后者决定处理器接下来执行哪段代码。
+[smoke 的输入](../t01-smoke/README.md) 是 107 个 `0x41` 后接 `smoke` 的地址。按从缓冲区起点算的偏移，最后四个 `A` 落在 103–106；这四字节正是 `getbuf` 保存的旧 `%ebp`。紧接的偏移 107–110 是返回地址 `d5 93 04 08`。
 
-## 识别 smoke 路径
+`getbuf` 用 `leave` 和 `ret` 收尾：
 
-`smoke()` 不接收参数。题目中它先打印 `Smoke!: You called smoke()`，再调用 `validate(0)`，最后执行 `exit(0)` 结束进程。因此它没有把一个整数返回给 `test` 供后续比较。
+```asm
+ 8049c58: leave
+ 8049c59: ret
+```
 
-`make_payload.py` 的 `parser` 只接收输出路径，默认是 `build/t01-smoke.hex`。脚本末尾的 `write_hex(args.output, payload)` 负责写文件，不会执行上述 C 函数。文件存在与观察到 `smoke` 的运行路径是两件事。
+`leave` 等价于 `mov %ebp,%esp; pop %ebp`。它先把栈顶退到当前 `$ebp`，从那里弹出四个 `A` 写进 `%ebp`，于是 `%ebp` 成为 `0x41414141`；此时 `%esp` 指向原 `%ebp+4`，随后 `ret` 才从那里取出 `0x080493d5`。
+
+## 再看 `smoke` 开头有没有用这个旧值
+
+```asm
+080493d5 <smoke>:
+ 80493d5: push   %ebp
+ 80493d6: mov    %esp,%ebp
+ ...
+ 80493fd: call   8049130 <exit@plt>
+```
+
+`smoke` 的第一条 `push %ebp` 只是把已经损坏的值存到栈上，第二条 `mov %esp,%ebp` 立刻按当前栈顶建立自己的新帧。它不读取 `0x8(%ebp)` 之后的栈参数。函数末尾调用 `exit(0)`，从不执行 `leave; ret` 返回调用者，所以损坏的旧 `%ebp` 没有被用来找局部变量或返回地址。
+
+这解释了为什么 smoke 可以只覆盖返回地址而不恢复调用者的帧。若要让 `getbuf` 返回 `test` 继续执行，就必须把偏移 103 的旧 `%ebp` 写回原值，[boom](../t05-boom/README.md) 做的正是这件事。
 
 [源码](../t01-smoke/) · [实验目录](../README.md)

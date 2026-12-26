@@ -1,31 +1,51 @@
-# 恢复七条重定位
+# 七条空记录怎样从 ELF 的重定位表里找回来？
 
-## 找出空记录
+在 `labs/lab06` 先数一遍：
 
-重定位记录告诉链接器：哪处指令引用了哪个符号，应如何计算那里的数值。`restore_relocations` 把源文件复制到 `data`，把节名 `.rel.text` 和七组三元组交给 [restore_empty_relocations](../tools/elf32.py)。
+```sh
+readelf -r materials/phase5.o | grep -c R_386_NONE
+```
 
-函数从节头读取 `offset, size, entry_size`，检查每条记录占 8 字节且节长能整除记录长度。按小端序逐条读出两个 32 位字段，存入 `records`。只把第二个字段 `info == 0` 的记录序号放进 `empty`，数量不是七条就报错。
+输出是 `7`。接着看 [elf32.py](../tools/elf32.py) 中 `restore_empty_relocations` 怎样读 `.rel.text`：
 
-## 把符号名换成索引
+```python
+records = [
+    REL_ENTRY.unpack_from(self.data, offset + record * entry_size)
+    for record in range(size // entry_size)
+]
+empty = [
+    record for record, (_, info) in enumerate(records) if info == 0
+]
+```
 
-`symbols()` 从 `.symtab` 节头的关联字段找到字符串表，逐条读符号。对名字偏移非零的项，读到结尾零为止，用 `result.setdefault(name, symbol_index)` 保存此名称首次出现的索引。
+`REL_ENTRY` 是两个 32 位字段的结构，共 8 字节。第一条是字段的位置偏移 `r_offset`，第二条是 `r_info`：符号索引和重定位类型一起打包在里面。`info == 0` 就表示这一条还没填；脚本把它们的序号放进 `empty`，并检查数量正好是 7。
 
-脚本按下表顺序配对 `empty` 中的记录。第一列是指令内待修补字段相对于 `.text` 的偏移，由脚本给定，不是解析器自动推断的。
+## 符号索引从哪里读
 
-| `relocation` | `symbol_name` | `relocation_type` |
-| --- | --- | --- |
-| `0x9a`、`0xab`、`0xdd` | `yAnKQn` | `R_386_32` |
-| `0x110` | `transform_code` | `R_386_PC32` |
-| `0x15c` | `AycPNh` | `R_386_32` |
-| `0x24e` | `encoder` | `R_386_32` |
-| `0x263` | `tqdzfNje` | `R_386_32` |
+符号表是 `.symtab`，它的节头第 6 个字段（`sh_link`）指向相伴的字符串表。`symbols()` 先按这个名字找到 `.symtab`，读出字符串表的节数据，再逐个扫描 16 字节的符号表项：
 
-## 写入记录，留下地址给链接器计算
+```python
+for symbol_index in range(size // SYMBOL.size):
+    values = SYMBOL.unpack_from(self.data, offset + symbol_index * SYMBOL.size)
+    name_offset = values[0]
+    if name_offset:
+        name = self.c_string(strings, name_offset)
+        result.setdefault(name, symbol_index)
+```
 
-每轮先查 `symbols[symbol_name]`，找不到就报错。将 `symbol_index` 左移 8 位，与类型编号按位或得到 `info`。绝对类型编号为 1，相对类型为 2。
+`name_offset` 为零的项没有名字，直接跳过；其余项从字符串表里取名字。`setdefault` 只保留该名字第一次出现的索引。脚本按 `empty` 中已经找出的序号顺序，配对 phase 5 的七组 `(relocation, symbol_name, relocation_type)`，例如 `0x110` 配 `transform_code` 和 `R_386_PC32`。
 
-例如第四条缺失记录写入的两个字段是 `0x110` 和 `(transform_code 的索引 << 8) | 2`。写这条记录的文件位置则是 `offset + record_index * 8`，其中 `record_index` 是原表中的序号，不一定为 3。
+## 写回两个 32 位字段
 
-最后将 `data` 写到 `destination`。链接时，设符号地址为 $S$，待修补位置原有加数为 $A$，位置地址为 $P$，绝对引用写入 $S+A$，相对引用写入 $S+A-P$。本题实际输出为 `UuUHH[[!?`，见[附件版本说明](materials.md)。
+对每一组，`symbols()` 给出 `symbol_index`，脚本计算：
 
-[源码](../t05-relocation/) · [实验目录](../README.md)
+```python
+info = (symbol_index << 8) | relocation_type
+REL_ENTRY.pack_into(
+    self.data, offset + record_index * entry_size, relocation, info
+)
+```
+
+`relocation` 是字段在 `.text` 中的偏移。`R_386_32` 的类型号是 1，`R_386_PC32` 是 2：前者向链接器要绝对地址 `S+A`，后者要相对距离 `S+A-P`。`record_index` 是这条记录在 `.rel.text` 数组里的原始序号，所以写入地址是 `offset + record_index * 8`，而不是“第四条记录就在 `offset+3*8`”。七条都写完后才由链接器计算它们并生成最终程序。
+
+[回到 Phase 5](../t05-relocation/README.md) · [附件版本说明](materials.md) · [源码](../t05-relocation/) · [实验目录](../README.md)

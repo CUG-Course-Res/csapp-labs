@@ -1,19 +1,62 @@
-# 只改静态数据
+# `.data` 节的位置怎样从 ELF 头读出来？
 
-## 从文件头找到数据节
+在 `labs/lab06` 运行：
 
-`patch_student_id(source, destination, student_id)` 先读取 `source` 的全部字节，复制到可修改的 `bytearray data`。`Elf32(data)` 只负责解释这些字节，不会把整个文件当作字符串搜索。
+```sh
+python3 tools/inspect.py materials/phase1.o
+```
 
-1. [解析器](../tools/elf32.py) 检查 ELF 标识、32 位类别和小端序，再从文件头读取节头表起点 `section_offset`、每项长度 `section_size`、项数 `section_count` 和节名字符串表索引 `string_index`。
-2. 对每个 `index`，从 `section_offset + index * section_size` 读一个节头，存入 `sections`。节头第一个字段是名字在字符串表中的偏移。沿该偏移读到零字节，就得到 `names` 中的节名。
-3. `elf.section(".data")` 按名字找到节头，将下标 4、5 的字段作为文件偏移 `offset` 和节长 `size` 返回。脚本复制 `data[offset:offset+size]` 到 `section`。
+输出中能读到 `.data` 这一行：
 
-## 只替换 100 字节
+```text
+   ...
+   3 .data                            offset=0x60 size=0x164
+   ...
+```
 
-原函数已有输出调用，字符串起点相对数据节为 `start = 0x9A`，即十进制 154。它在文件中的位置是 `offset + 154`，不是文件第 154 字节。
+`offset` 是节在文件中的起点，`size` 是节的长度；后面要用的 100 字节就落在这个范围里。这个工具只是调用 [elf32.py](../tools/elf32.py) 的 `Elf32`，把节头中的两个字段打印出来。
 
-将 `student_id` 按 ASCII 编码为 `encoded`。长度超过 99 就报错；否则用零字节在右侧补齐到 100 字节，覆盖 `section[start:start+100]`。例如三个字符需要补 97 个零，首个零就是字符串结束标记。
+## ELF 头把节头表放在哪里？
 
-把整个 `section` 写回 `data` 的原切片，再由 `destination.write_bytes(data)` 保存副本。等长替换不会移动后续节，与 `main.o` 链接后原输出函数读到的就是新字符串。
+直接看 [解析器](../tools/elf32.py) 的初始化代码：
 
-[源码](../t01-data/) · [实验目录](../README.md)
+```python
+header = ELF_HEADER.unpack_from(data)
+self.section_offset = header[6]
+self.section_size = header[11]
+self.section_count = header[12]
+self.string_index = header[13]
+```
+
+ELF32 文件头的前 16 个字节是标识，后面依次是文件类型、机器、入口和几组表的位置。代码从 ELF 头取出节头表在文件中的起点、每条节头的长度、节的数量，以及节名字符串表的索引。解码前还检查了 `\x7fELF`、ELF32 和低端字节序，避免把别的文件当成目标对象。
+
+接下来把每条节头读出来：
+
+```python
+self.sections = [
+    SECTION_HEADER.unpack_from(
+        data, self.section_offset + index * self.section_size
+    )
+    for index in range(self.section_count)
+]
+```
+
+每一项是 40 字节的节头；第一个字段是节名在节名字符串表中的偏移。`names` 沿这个偏移读到零字节，就得到 `.data`、`.text` 这些名字。
+
+## 按名字找到 `.data` 的偏移和长度
+
+`section(".data")` 先在 `self.names` 中找到名字，再把对应节头的第 4、5 个 32 位字段返回：
+
+```python
+def section(self, name: str) -> tuple[int, int]:
+    header = self.sections[self.section_index(name)]
+    return header[4], header[5]
+```
+
+`0x60` 和 `0x164` 就是这样来的。`patch.py` 随后用 `data[offset:offset + size]` 复制出一份 `.data` 的 `bytearray`，对它做改动，再按同一位置写回。
+
+## 偏移 `0x9a` 怎样落在文件里
+
+`objdump` 在 `do_phase` 中给出的 `mov $0x9a,%eax` 和 `R_386_32 .data` 说明，链接后的字符串地址是 `.data + 0x9a`。文件里 `.data` 的起点是 0x60，所以字符串从 `0x60 + 0x9a = 0xfa` 开始。脚本用的 `start = 0x9A` 是节内偏移，不是文件偏移。从这里起覆盖 100 字节，结束在 `0xfa + 100 = 0x15e` 之前；它与 `cmp -l` 得到的 0-based 250 到 349 正好重合。
+
+[回到 Phase 1](../t01-data/README.md) · [源码](../t01-data/) · [实验目录](../README.md)

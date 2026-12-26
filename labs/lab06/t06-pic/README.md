@@ -2,7 +2,7 @@
 
 [课程原题](../实验六.pdf) · [附件要求](../materials/题目_链接与ELF.pdf) · [patch.py](patch.py)
 
-在服务器的 [Lab 06](../README.md) 目录构建并运行本题（IA-32，GCC 13.3）。本次六题一起指定构建，下面列出本题对应的独立命令。
+在 `labs/lab06` 目录构建并运行：
 
 ```sh
 make -B build/t06-pic
@@ -13,24 +13,31 @@ make -B build/t06-pic
 a*aTTgg-K
 ```
 
-先数原文件的空记录，再检查修复后两类引用各自需要什么地址。
+这也是本套附件的验收输出。phase 6 和 phase 5 使用几乎相同的示例数据，区别是它按位置无关代码（PIC）生成。先数清它缺了多少条记录，再看两类引用。
+
+## 八条空记录要补哪两种类型
 
 ```sh
 readelf -r materials/phase6.o | grep -c R_386_NONE
 readelf -r build/t06-pic.o | grep -E "^000000(0c|92)"
 ```
 
+第一条输出 `8`；补完后，重定位表中可以找到这样的两类引用：
+
 ```text
-8
 0000000c  00001a0a R_386_GOTPC       00000000   _GLOBAL_OFFSET_TABLE_
 00000092  00001d2b R_386_GOT32X      00000020   yAnKQn
 ```
 
-第一项参与计算全局偏移表基址，第二项通过表项引用对象。链接器能填入相对距离，但运行时还得有一个已知位置才能把距离换成地址。对比原件和副本中负责取址的函数。
+`R_386_GOTPC` 用来计算全局偏移表（GOT）的基址；`R_386_GOT32X` 再用 GOT 中的表项访问一个对象。链接器只能把相对距离填进字段，运行时还得先知道当前代码在哪里。接下来要检查的就是负责提供这个基准的取址函数。
+
+## 取址函数原来是不是空的
 
 ```sh
 objdump -M att -d -j .text.__x86.get_pc_thunk.ax materials/phase6.o build/t06-pic.o
 ```
+
+原文件的函数体只有四个 `90`：
 
 ```asm
 0: 90          nop
@@ -39,12 +46,29 @@ objdump -M att -d -j .text.__x86.get_pc_thunk.ax materials/phase6.o build/t06-pi
 3: 90          nop
 ```
 
+副本里是：
+
 ```asm
 0: 8b 04 24    mov    (%esp),%eax
 3: c3          ret
 ```
 
-原件四条空操作都没有写 `%eax`。副本从栈顶读出调用后的返回地址，后续计算才有了基准。最后核对 [附件题目](../materials/题目_链接与ELF.pdf) 中的十字符 `?K?b[Sl?Q@` 与本套附件的数据长度。
+`call` 会把下一条指令的地址压到栈顶，这个 thunk 把它取进 `%eax` 后返回；后续用 GOT 相对寻址时，`%eax` 才有了基准。原来的四个 NOP 没有写任何寄存器。另一个 `.text.__x86.get_pc_thunk.bx` 同样可由 `8b 1c 24 c3` 恢复，把地址读入 `%ebx`。
+
+## 八个字段各写什么
+
+`restore_pic` 先用 [上一题的 `restore_empty_relocations`](../tools/elf32.py) 填入下面八条。类型 `10` 是 `R_386_GOTPC`，`43` 是 `R_386_GOT32X`；第二个字段仍然是 `(符号索引 << 8) | 类型`。
+
+| `.text` 内偏移 | 符号 | 类型 |
+| --- | --- | --- |
+| `0x0c`、`0x61` | `_GLOBAL_OFFSET_TABLE_` | `R_386_GOTPC = 10` |
+| `0x92`、`0xa8`、`0xcf` | `yAnKQn` | `R_386_GOT32X = 43` |
+| `0x119` | `_GLOBAL_OFFSET_TABLE_` | `R_386_GOTPC = 10` |
+| `0x11f`、`0x133` | `aQSEth` | `R_386_GOT32X = 43` |
+
+随后脚本对 `.text.__x86.get_pc_thunk.ax` 和 `.text.__x86.get_pc_thunk.bx` 两节分别检查长度，必须等于四字节，再用 `data[offset:offset + size] = replacement` 覆盖。两处都恢复后才写出副本。少了任何一个 thunk，剩下的 GOT 相对地址计算都缺少它需要的当前指令位置。
+
+## 为什么输出只有九位
 
 ```sh
 objdump -M att -s -j .data materials/phase6.o | grep 191220
@@ -54,32 +78,6 @@ objdump -M att -s -j .data materials/phase6.o | grep 191220
 00a0 31393132 32303038 36000000 ffffffff  191220086.......
 ```
 
-这里同样只有九位输入。按已确认的示例学号口径，修复后输出的 `a*aTTgg-K` 就是本套附件的验收结果；PDF 的十字符串来自另一套数据，不用于比对本附件。修复取址函数不会改变编码的字符数。
+附件里的输入仍是九字符的 `191220086`，尾部紧接零字节。编码函数用 `strlen` 求出长度并逐字符原位处理，所以补回 `thunk` 不会增加第十个字符。按本套附件的口径，修复后输出 `a*aTTgg-K` 即为通过；PDF 中的十字符 `?K?b[Sl?Q@` 是另一套示例数据的目标，不用于比对本附件。
 
-## 先补八条符号引用
-
-位置无关代码（PIC）通过运行时的位置关系访问数据。本题先取得当前代码位置，再定位全局偏移表（GOT），最后通过表项访问对象。
-
-`restore_pic(source, destination)` 将文件复制到 `data`，创建 `elf = Elf32(data)`。它沿用[上一题的记录写法](../t05-relocation/README.md)，按 `.rel.text` 中 `info` 为零的记录顺序，依次填入下列八个字段。数量不符时停止。
-
-| `.text` 内偏移 | 符号 | 类型编号 |
-| --- | --- | --- |
-| `0x0c`、`0x61` | `_GLOBAL_OFFSET_TABLE_` | `R_386_GOTPC = 10` |
-| `0x92`、`0xa8`、`0xcf` | `yAnKQn` | `R_386_GOT32X = 43` |
-| `0x119` | `_GLOBAL_OFFSET_TABLE_` | `R_386_GOTPC = 10` |
-| `0x11f`、`0x133` | `aQSEth` | `R_386_GOT32X = 43` |
-
-例如第三条引用 `yAnKQn`，将 `0x92` 和 `(符号索引 << 8) | 43` 写入对应空记录。类型 10 用来计算 GOT 基址，类型 43 对应通过 GOT 表项取址的引用，链接器可以进一步优化。
-
-## 再恢复两个取址函数
-
-`thunk` 是完成一小段固定操作的辅助函数。这里 `call` 会把下一条指令的地址压入栈顶，辅助函数读取这个地址，再用 `ret` 返回。若原函数体只剩 NOP，寄存器就得不到后续计算需要的基准。
-
-脚本依次取出两对 `section_name, replacement`：
-
-| 节名 | 四字节内容 | 操作 |
-| --- | --- | --- |
-| `.text.__x86.get_pc_thunk.ax` | `8b 04 24 c3` | 将栈顶地址值读入 `%eax`，返回 |
-| `.text.__x86.get_pc_thunk.bx` | `8b 1c 24 c3` | 将栈顶地址值读入 `%ebx`，返回 |
-
-每轮用 `elf.section(section_name)` 得到文件偏移 `offset` 和节长 `size`。若节长不等于替换字节数就报错，否则覆盖 `data[offset:offset+size]`。两节都恢复后才写出副本。实际输出为 `a*aTTgg-K`，见[附件版本说明](../details/materials.md)。
+[上一步：Phase 5](../t05-relocation/README.md) · [更细的 GOT 和 thunk 过程](../details/t06-pic.md) · [附件版本说明](../details/materials.md) · [实验目录](../README.md)
