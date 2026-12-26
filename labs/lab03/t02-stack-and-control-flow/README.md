@@ -1,12 +1,31 @@
 # 2.2 字符串从哪里复制到哪里？谁检查了长度？
 
-[实验三第 2.2 题](../实验三.pdf)要求指出题面程序的漏洞。先看原题 `bug.c` 的 `main` 把输入交给了谁：
+[实验三第 2.2 题](../实验三.pdf)要求分析程序执行过程，指出漏洞并解释它对程序行为的影响。先沿着原题 `bug.c` 的正常调用观察：输入交给了谁，打印的是原字符串还是副本，复制前有没有检查目标容量？
+
+在 SSH 仓库的 `labs/lab03` 目录，从老师的 PDF 中提取相关语句：
+
+```sh
+pdftotext -layout 实验三.pdf - | grep -E 'void outputs|char buffer|strcpy|printf.*buffer|int main\(int argc|outputs\(argv'
+```
+
+下面是 PDF 中匹配的源码行，顺序与题面一致：
+
+```text
+void outputs(char *str)
+  char buffer[16];
+  strcpy(buffer, str);
+  printf(“%s\n”, buffer);
+int main(int argc, char *argv[])
+  outputs(argv[1]);
+```
+
+题面先写了 `outputs` 的定义，但执行从 `main` 开始。先看摘录的最后一行：
 
 ```c
 outputs(argv[1]);
 ```
 
-假设提供了一个普通的字符串参数 `abc`。`argv[1]` 指向它的首字符 `a`。调用 `outputs` 时，形参 `str` 得到的是这个地址的副本，三个字符还没有被复制。要找到真正复制字符串的地方，继续看题面中的函数：
+假设提供了一个普通的字符串参数 `abc`。`argv[1]` 指向它的首字符 `a`。调用 `outputs` 时，形参 `str` 得到的是这个地址的副本，三个字符还没有被复制。要找到真正复制字符串的地方，回到题面中的函数（将弯引号排为半角引号）：
 
 ```c
 void outputs(char *str)
