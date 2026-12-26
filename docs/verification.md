@@ -1,5 +1,16 @@
 # 实验验证记录
 
+## Lab 6 phase1、phase2 复核（2026-12-26）
+
+在 SSH 服务器的 `labs/lab06` 用 `make -B build/t01-data build/t02-text` 重新生成两份对象并与 `materials/main.o` 链接（GCC 13.3）。结果为：
+
+- `build/t01-data` 和 `build/t02-text` 都只输出 `20241003223` 和换行。
+- `build/t01-data.o` 与 `materials/phase1.o` 同为 1552 字节；`cmp -l` 共 99 条差异，换成从 0 开始的偏移为 250–349，全部在 `.data` 的文件范围 96–451 内。
+- `build/t02-text.o` 与 `materials/phase2.o` 同为 1508 字节；`cmp -l` 共 49 条差异，换算后的偏移为 200–248，全部在 `.text` 的文件范围 52–266 内。
+- 本轮 `make check` 整体退出 0；它同时检查了全部六个阶段。本段只逐项复核 phase1、phase2 的当前输出，后四阶段的材料差异仍见对应页面。
+
+完整推导、命令和证据见 [phase1 README](../labs/lab06/t01-data/README.md) 与 [phase2 README](../labs/lab06/t02-text/README.md)。
+
 ## Lab 5 smoke、fizz 复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab05` 用 `make -B build/t01-smoke.hex build/t02-fizz.hex` 重新生成两份十六进制输入，经 `materials/hex2raw` 转成二进制后用仓库自带的 `materials/bufbomb` 直接运行。按仓库 Makefile 默认的 `USER_ID=20241003223`，`materials/makecookie` 给出 cookie `0x6a64d17e`。结果为：
