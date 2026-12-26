@@ -20,6 +20,12 @@
 - 服务器课程档案 `_csapp-course-archive-2026-11-29/res/lab06/` 中的 phase5.o、phase6.o 和题目 PDF 与仓库中对应文件的 SHA-256 分别相同（phase5.o `6cfcffc7…`，phase6.o `a9bdaf83…`，PDF `de413ef0…`）；没有找到另一版附件。
 - 因此按 PDF 的十字符目标不能认定这两关已满足；按当前附件，现有构建只产生九字符结果。需要向老师确认材料版本和验收标准。本轮没有修改这些材料。
 
+## Lab 6 phase3、phase4 学号口径核查（2026-12-26）
+
+- 当前 `build/t03-symbol` 和 `build/t04-switch` 都输出 `191220086`。这两个模块的循环边界都是 `cmp $0x8` 后 `jbe`，只走九个字符；phase 3 的映射表和 phase 4 的 `output = b"191220086"` 也按这个长度构造。
+- 题目把 phase1 到 phase4 的目标写成“学号”，而仓库 `STUDENT_ID ?= 20241003223` 是 11 位，phase1、phase2 按它输出。`191220086` 来自附件，附件没有说明它对应哪一位学生。
+- 只改映射或跳转表无法增加循环次数，所以不能把 `191220086` 当作 `20241003223` 的验收结果。本轮没有改动这两关的数据和补丁，需向老师确认应该采用哪个学号。详见 [Lab 6 材料说明](../labs/lab06/details/materials.md)。
+
 ## Lab 5 六个阶段复核（2026-12-26）
 
 在 SSH 服务器的 `labs/lab05` 用 `make -B build/t01-smoke.hex build/t02-fizz.hex` 重新生成两份十六进制输入，经 `materials/hex2raw` 转成二进制后用仓库自带的 `materials/bufbomb` 直接运行。按仓库 Makefile 默认的 `USER_ID=20241003223`，`materials/makecookie` 给出 cookie `0x6a64d17e`。结果为：
